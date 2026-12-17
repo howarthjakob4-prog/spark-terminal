@@ -58,6 +58,28 @@ function selectedModel() {
   };
 }
 
+function renderDecision(decision) {
+  const status = document.querySelector("#decision-status");
+  const last = document.querySelector("#decision-last");
+  if (!status || !last) return;
+  if (!decision) return;
+  if (decision.enabled === false && !decision.policy) {
+    status.textContent = "Judge disabled — add your NVIDIA key in Settings. Hard rules still protect you.";
+    return;
+  }
+  if (decision.model) {
+    status.textContent = decision.enabled
+      ? `Enabled · ${decision.model} recommends, you decide.`
+      : "Judge disabled — add your NVIDIA key in Settings. Hard rules still protect you.";
+    return;
+  }
+  const pct = (value) => value == null ? "—" : `${Math.round(value * 100)}%`;
+  last.textContent =
+    `Last decision: route ${decision.route || "—"} (${pct(decision.routeConfidence)}), ` +
+    `policy ${decision.policy} (${pct(decision.policyConfidence)}), tool ${decision.tool || "—"}` +
+    `${decision.escalated ? " · escalated to you" : ""}. ${decision.reason || ""}`;
+}
+
 function updateProvider() {
   const { providerId, model } = selectedModel();
   const provider = config?.providers?.[providerId];
@@ -138,6 +160,29 @@ function renderManager() {
       const remove = document.createElement("button");
       remove.type = "button";
       remove.dataset.removeKey = providerId;
+      remove.textContent = "Remove";
+      row.append(remove);
+    }
+    keyList.append(row);
+  }
+
+  if (config.decision) {
+    const row = document.createElement("div");
+    row.className = "managed-row";
+    const label = document.createElement("span");
+    label.textContent = "NVIDIA (Decision judge)";
+    const state = document.createElement("span");
+    state.className = "managed-state";
+    state.textContent = config.decision.keyStored
+      ? "Key saved"
+      : config.decision.enabled
+        ? "From environment"
+        : "Not connected";
+    row.append(label, state);
+    if (config.decision.keyStored) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.dataset.removeKey = "nvidia";
       remove.textContent = "Remove";
       row.append(remove);
     }
@@ -233,6 +278,42 @@ async function sendPrompt(value) {
   scrollToBottom();
 
   try {
+    const decisionResponse = await fetch("/api/decision", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    const decisionResult = await decisionResponse.json().catch(() => ({}));
+    if (!decisionResponse.ok) {
+      const proceed = window.confirm(
+        `The decision judge could not answer (${decisionResult.error || "unknown error"}). ` +
+        "Spark escalates instead of guessing. Send this prompt anyway?",
+      );
+      if (!proceed) {
+        responseMessage.message.remove();
+        addMessage("assistant", "Held for your decision — prompt not sent.", { error: true });
+        return;
+      }
+    } else {
+      renderDecision(decisionResult.decision);
+      const decision = decisionResult.decision;
+      if (decision.policy === "refuse") {
+        responseMessage.message.remove();
+        addMessage("assistant", "Refused by Spark rules — this request was not sent to a model.", { error: true });
+        return;
+      }
+      if (decision.policy === "approval" || decision.escalated) {
+        const proceed = window.confirm(
+          `Decision judge: route ${decision.route || "escalate"}, policy ${decision.policy}. ` +
+          `${decision.reason || ""} Approve sending this prompt?`,
+        );
+        if (!proceed) {
+          responseMessage.message.remove();
+          addMessage("assistant", "Held for your approval — prompt not sent.", { error: true });
+          return;
+        }
+      }
+    }
     const selection = selectedModel();
     const messages = workspaceMode === "games"
       ? [{ role: "system", content: GAME_SYSTEM_PROMPT }, ...gameHistory]
@@ -279,6 +360,7 @@ async function loadConfig() {
     rebuildModelSelect();
     renderUsage(config.usage);
     renderManager();
+    renderDecision(config.decision);
     updateProvider();
   } catch {
     providerStatus.textContent = "Offline";

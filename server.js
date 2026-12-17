@@ -2,6 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
+const { DECISION_MODEL, askDecision, disabledDecision } = require("./decision");
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, "public");
@@ -243,7 +244,7 @@ function createSparkServer({
           },
         ]),
       );
-      sendJson(response, 200, { providers, usage: getUsage() });
+      sendJson(response, 200, { providers, usage: getUsage(), decision: decisionStatus() });
       return;
     }
 
@@ -268,13 +269,13 @@ function createSparkServer({
       try {
         const body = await readJson(request);
         const { provider, apiKey } = body;
-        if (!Object.hasOwn(PROVIDERS, provider) || PROVIDERS[provider].local || typeof apiKey !== "string" || apiKey.trim().length < 8 || apiKey.length > 500) {
+        if ((provider !== "nvidia" && (!Object.hasOwn(PROVIDERS, provider) || PROVIDERS[provider].local)) || typeof apiKey !== "string" || apiKey.trim().length < 8 || apiKey.length > 500) {
           sendJson(response, 400, { error: "Choose a provider and enter a valid API key." });
           return;
         }
         storedConfig.apiKeys[provider] = apiKey.trim();
         saveConfig();
-        sendJson(response, 200, { providers: getProviderStatus() });
+        sendJson(response, 200, { providers: getProviderStatus(), decision: decisionStatus() });
       } catch (error) {
         sendJson(response, error.status || 500, { error: error.message });
       }
@@ -283,14 +284,14 @@ function createSparkServer({
 
     if (request.method === "DELETE" && url.pathname.startsWith("/api/keys/")) {
       const provider = url.pathname.slice("/api/keys/".length);
-      if (!Object.hasOwn(PROVIDERS, provider)) {
+      if (provider !== "nvidia" && !Object.hasOwn(PROVIDERS, provider)) {
         sendJson(response, 400, { error: "Choose a supported provider." });
         return;
       }
       delete storedConfig.apiKeys[provider];
       try {
         saveConfig();
-        sendJson(response, 200, { providers: getProviderStatus() });
+        sendJson(response, 200, { providers: getProviderStatus(), decision: decisionStatus() });
       } catch (error) {
         sendJson(response, 500, { error: error.message });
       }
@@ -332,6 +333,32 @@ function createSparkServer({
         sendJson(response, 200, { providers: getProviderStatus() });
       } catch (error) {
         sendJson(response, error.status || 500, { error: error.message });
+      }
+      return;
+    }
+
+    if (request.method === "POST" && url.pathname === "/api/decision") {
+      try {
+        const body = await readJson(request);
+        const text = body.text;
+        if (typeof text !== "string" || !text.trim() || text.length > 12_000) {
+          sendJson(response, 400, { error: "Send the request text to judge (up to 12,000 characters)." });
+          return;
+        }
+        const apiKey = decisionKey();
+        if (!apiKey) {
+          sendJson(response, 200, { decision: disabledDecision(text) });
+          return;
+        }
+        const decision = await askDecision(text, apiKey, fetchImpl);
+        sendJson(response, 200, { decision });
+      } catch (error) {
+        const status = error.status && error.status >= 400 && error.status < 600 ? error.status : 502;
+        sendJson(response, status, {
+          error: status === 502 && error.name === "TimeoutError"
+            ? "The decision model took too long to respond. Spark escalates instead of guessing."
+            : error.message || "The decision request failed.",
+        });
       }
       return;
     }
@@ -444,6 +471,19 @@ function createSparkServer({
 
     sendJson(response, 404, { error: "Not found." });
   });
+
+  function decisionKey() {
+    return storedConfig.apiKeys.nvidia || env.NVIDIA_API_KEY || "";
+  }
+
+  function decisionStatus() {
+    return {
+      label: "Nemotron Decision judge/router",
+      model: DECISION_MODEL,
+      enabled: Boolean(decisionKey()),
+      keyStored: Boolean(storedConfig.apiKeys.nvidia),
+    };
+  }
 
   function getProviderStatus() {
     return Object.fromEntries(

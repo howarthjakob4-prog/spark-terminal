@@ -77,6 +77,13 @@ Embers; not live yet, and Guest Computer stays off until then).
 
 - Spark Terminal uses **your own API keys** for hosted providers such as
   OpenAI, Claude, and OpenRouter. Ollama can run locally without a hosted key.
+
+- The optional **Decision judge/router** uses NVIDIA Nemotron 3.5
+  Decision, NVIDIA's model, through NVIDIA's hosted endpoint with your
+  own NVIDIA key. It recommends a route and policy; hard rules and your
+  approval decide. NVIDIA's free tier records input/output and is not a
+  commercial license, so do not send renter or private data through the
+  judge until commercial terms are checked.
 - Keys you enter in Settings are saved on your device (by default in
   `~/.spark-terminal/config.json` with owner-only file permissions) and are
   not returned to the browser.

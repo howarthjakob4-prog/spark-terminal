@@ -166,6 +166,11 @@
               <div class="progress-track"><div id="inspector-usage-bar" class="progress-bar"></div></div>
               <p class="inspector-note">Shared across your models · resets at midnight UTC</p>
             </div>
+            <div class="inspector-section">
+              <div class="inspector-label">DECISION JUDGE <span>NEMOTRON</span></div>
+              <p class="inspector-note" id="decision-status">Add your NVIDIA key in Settings to enable the judge/router. Hard rules still protect you without it.</p>
+              <p class="inspector-note" id="decision-last">No decision yet this session.</p>
+            </div>
             <div class="inspector-section inspector-manage">
               <div class="inspector-label">WORKSPACE</div>
               <p>Connect providers and manage the models your agent can use.</p>
@@ -191,6 +196,7 @@
             <option value="openai">OpenAI</option>
             <option value="anthropic">Claude</option>
             <option value="openrouter">OpenRouter</option>
+            <option value="nvidia">NVIDIA (Decision judge)</option>
           </select>
           <input id="api-key" type="password" placeholder="Paste API key" autocomplete="new-password" aria-label="API key">
           <button type="submit">Save key</button>

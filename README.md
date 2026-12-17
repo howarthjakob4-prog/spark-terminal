@@ -1,6 +1,6 @@
 # Spark Terminal
 
-A local AI workbench for OpenAI, Claude, OpenRouter, and Ollama, with a configurable daily Spark-token budget, a game-building studio, and an MCP server for game-project tools. OpenRouter gives access to hosted open models; Ollama runs models locally without an OpenAI or Claude account.
+A local AI workbench for OpenAI, Claude, OpenRouter, and Ollama, with a configurable daily Spark-token budget, a game-building studio, an MCP server for game-project tools, and an optional Nemotron Decision judge/router. OpenRouter gives access to hosted open models; Ollama runs models locally without an OpenAI or Claude account.
 
 ![Spark Terminal workbench preview](public/spark-terminal-preview.svg)
 
@@ -24,6 +24,7 @@ Optional environment settings:
 - `SPARK_DAILY_TOKEN_LIMIT`: initial daily Spark-token cap (default `100000`, maximum `10000000`)
 - `SPARK_CONFIG_PATH`: path for the local settings/key file
 - `OPENROUTER_API_KEY`: optional OpenRouter key (can also be entered in Settings)
+- `NVIDIA_API_KEY`: optional NVIDIA key for the Decision judge/router (can also be entered in Settings)
 - `OLLAMA_BASE_URL`: Ollama server URL (default `http://127.0.0.1:11434`)
 - `PORT`: local server port (default `4173`)
 - `HOST`: server bind address (default `127.0.0.1`)
@@ -31,6 +32,35 @@ Optional environment settings:
 Spark tokens are the input and output tokens reported by the selected provider. The budget is shared across models and resets at midnight UTC; the server caps generated output against the remaining budget. Provider API usage is billed separately by the provider according to your account plan. Add/remove models in Settings using the model IDs supported by your provider. You can also set a workspace name and upload a local logo; branding is saved in this browser.
 
 Conversation history stays in the current browser tab and is sent only to the selected provider when you submit a message. **Game Studio** can generate or fix a small standalone HTML game and preview it in a sandboxed iframe. The preview cannot access your API keys or make network requests.
+
+
+## Decision judge/router (Nemotron Decision)
+
+Spark Terminal can ask **NVIDIA Nemotron 3.5 Decision 8B** — NVIDIA's
+decision model, not a Ferrum model — to judge each prompt before it is
+sent: which Spark teammate should handle it (Onyx, Rune, Talon, or
+escalate to you), what policy fits (allow, approval, or refuse), and
+which tool category it needs. The model **recommends, never decides**:
+deterministic hard rules in `decision.js` run first and cannot be
+overridden by any score — sending, spending, deleting, and publishing
+always need your approval; containment escape, key theft, child safety,
+and credible harm are refused. Route confidence below 0.85 escalates
+to you (tunable in `decision.js`), and "allow" needs at least 0.85
+confidence with no hard-rule hit.
+
+To enable it, add **your own NVIDIA API key** in Settings (provider:
+"NVIDIA (Decision judge)"), or set `NVIDIA_API_KEY`. The key is stored
+on this device with owner-only permissions like other provider keys and
+is never returned to the browser. Without a key the judge is disabled,
+the Terminal works as before, and the hard rules still protect you.
+
+Honest status: this uses NVIDIA's hosted endpoint
+(`integrate.api.nvidia.com`) as a development route. NVIDIA's free tier
+records input/output and is a developer trial, not a commercial
+license — do not send renter or private data through it until
+commercial terms are checked. Decision calls are not counted against
+your daily Spark-token budget; NVIDIA usage is billed under your own
+NVIDIA account terms.
 
 ## MCP game tools
 
