@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spark Terminal — What are we building?</title>
+  <meta name="description" content="Spark Terminal is the build workspace connected to The Spark app by Ferrum — a local AI workbench for OpenAI, Claude, OpenRouter, and Ollama. Your workspace, your keys, your rules.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Spark Terminal home">
+      <span class="brand-mark" aria-hidden="true">✳</span>
+      <span>spark<strong>terminal</strong></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#spark">The Spark</a>
+      <a href="#features">Features</a>
+      <a href="#run">Run it</a>
+      <a href="#rules">Rules</a>
+      <a href="#status">Status</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <p class="eyebrow">Connected to The Spark app · Local by default</p>
+      <h1 id="hero-title">What are we <em>building?</em></h1>
+      <p class="hero-copy">
+        Spark Terminal is the build workspace connected to The Spark app —
+        Ferrum's home for your Sparks. It is a local AI workbench for OpenAI,
+        Claude, OpenRouter, and Ollama, on your own keys.
+        Your workspace, your keys, your rules.
+      </p>
+      <div class="hero-actions">
+        <a class="button primary" href="#run">How to run it</a>
+        <a class="button" href="#features">See features</a>
+      </div>
+      <figure class="preview">
+        <img src="../public/spark-terminal-preview.svg" alt="Spark Terminal workbench preview showing the agent sessions sidebar, the What are we building home screen, token budget, and agent details panel" width="1920" height="1080">
+        <figcaption>The Spark Terminal workbench: sessions, Game Studio, models &amp; keys, and your daily token budget.</figcaption>
+      </figure>
+    </section>
+
+
+    <section class="section" id="spark" aria-labelledby="spark-title">
+      <p class="eyebrow">The Spark</p>
+      <h2 id="spark-title">Part of The Spark, not a standalone tool</h2>
+      <p class="section-copy">
+        The Spark is Ferrum's subscription agent service: a rented Spark is one
+        of Ferrum's own named AI agents — Onyx, Rune, and Talon, with Flicker
+        as mascot — running for you through the Spark app. Spark Terminal is
+        connected to that same app and ecosystem. It is the build side of
+        Spark: where you work with models on your own keys, build games in
+        Game Studio, and use the MCP game tools, under the same rules and
+        safety screening as the Spark app itself.
+      </p>
+      <div class="cards">
+        <article class="card">
+          <h3>The Spark subscription</h3>
+          <p>Subscriptions connect the same way as on <a href="https://ferrumfoundry.github.io/the-spark/">The Spark website</a>: Black Friday sale prices hold until after Christmas — $45/month for three Sparks in The Spark app (regularly $60), or $15/month for one Spark (regularly $20), renewing at the regular price after the offer ends, cancel anytime. Nova Studios is included — one subscription, the whole thing — and the subscription also includes Nova Nexus 3. Subscriptions aren't open yet — nobody is charged until they are. <a href="https://ferrumfoundry.github.io/the-spark/">Claim at launch on The Spark site</a>. The Nova Frontier game is not available through Spark yet.</p>
+        </article>
+        <article class="card">
+          <h3>Spark Terminal: your own keys</h3>
+          <p>The Terminal is the users'-own-keys side of Spark. You connect OpenAI, Claude, or OpenRouter with your own API keys, or run Ollama locally. Provider billing stays between you and your provider.</p>
+        </article>
+        <article class="card">
+          <h3>API Key Center: next year</h3>
+          <p>The API Key Center opens next year as a separate $15/month plan metered in Embers. It is not live yet, and Guest Computer stays off until then. That $15 plan is separate from the Spark subscription above.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <p class="eyebrow">Features</p>
+      <h2 id="features-title">One terminal, your models</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Your keys, your rules</h3>
+          <p>Bring your own keys for OpenAI, Claude, and OpenRouter — or run Ollama locally with no hosted account. Keys stay on your device and are never returned to the browser.</p>
+        </article>
+        <article class="card">
+          <h3>Daily Spark-token budget</h3>
+          <p>Set a daily cap shared across models. The budget resets at midnight UTC and the server caps generated output against what is left. It is a usage cap you control, not a billing promise — provider billing stays between you and your provider.</p>
+        </article>
+        <article class="card">
+          <h3>Game Studio</h3>
+          <p>Generate or fix a small standalone HTML game and preview it in a sandboxed frame. The preview cannot access your API keys or make network requests.</p>
+        </article>
+        <article class="card">
+          <h3>MCP game tools</h3>
+          <p>A dependency-free MCP server lets an MCP-compatible AI client create and edit game projects, with starters for standalone HTML games, Roblox Studio (Luau), and Unreal Engine 5 (C++). Tools only write inside the games folder you configure.</p>
+        </article>
+        <article class="card">
+          <h3>Localhost by default</h3>
+          <p>Spark Terminal binds to <code>127.0.0.1</code> by default. Conversation history stays in your browser tab and is sent only to the provider you selected when you submit a message.</p>
+        </article>
+        <article class="card">
+          <h3>Open models too</h3>
+          <p>OpenRouter gives access to hosted open models, and Ollama runs models on your own machine. Add or remove model IDs in Settings as your providers change.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section split" id="run" aria-labelledby="run-title">
+      <div>
+        <p class="eyebrow">Run it</p>
+        <h2 id="run-title">Up and running locally</h2>
+        <p>Requires Node.js 20 or newer. No package installation is needed.</p>
+        <ol class="steps">
+          <li>Open the Spark Terminal folder in a terminal.</li>
+          <li>Run <code>npm start</code>.</li>
+          <li>Open <code>http://127.0.0.1:4173</code> in your browser.</li>
+          <li>Open Settings and add a key for any hosted provider you want — or select Ollama (local) and skip keys entirely.</li>
+        </ol>
+      </div>
+      <div class="terminal-card" aria-label="Example commands">
+        <div class="terminal-bar"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><strong>terminal</strong></div>
+        <pre><code>$ npm start
+Spark Terminal listening on http://127.0.0.1:4173
+
+$ npm test
+7 tests, all passing</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="rules" aria-labelledby="rules-title">
+      <p class="eyebrow">Rules</p>
+      <h2 id="rules-title">Built to be used safely</h2>
+      <ul class="rules-list">
+        <li>Sparks are named AI agents and never pretend to be human.</li>
+        <li>Under 13 is not allowed. Sexual content is banned for everyone. Every request is screened.</li>
+        <li>Fictional violence is allowed; real harm is banned. Never help harm — credible threats are refused, logged, and reported.</li>
+        <li>Containment is a hard line: no model escape, no weight extraction, no key leaking, no covert AI-to-AI scripts.</li>
+        <li>Your keys stay on your device. Never share them.</li>
+        <li>In crisis in the United States, call or text <strong>988</strong>.</li>
+      </ul>
+      <p class="rules-links">
+        Read the full <a href="../RULES.md">Spark Terminal Rules</a> and the
+        <a href="../VIOLATION-POLICY.md">Violation Policy</a> before using the Terminal.
+      </p>
+    </section>
+
+    <section class="section status" id="status" aria-labelledby="status-title">
+      <p class="eyebrow">Status</p>
+      <h2 id="status-title">Private and in development</h2>
+      <p>
+        Spark Terminal is currently private and in development, connected to
+        The Spark app. This page does not offer a public download. The prices
+        above belong to the Spark subscription and the future API Key Center,
+        labeled exactly — there is no separate public price for the Terminal
+        itself. If that changes, Ferrum will announce it clearly —
+        until then, treat any site claiming to sell Spark Terminal as not us.
+      </p>
+      <p>
+        The code lives in a private GitHub repository:
+        <a href="https://github.com/howarthjakob4-prog/spark-terminal">github.com/howarthjakob4-prog/spark-terminal</a>
+        (access required).
+      </p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span class="brand-mark small" aria-hidden="true">✳</span>
+    <p>Spark Terminal, connected to The Spark app by Ferrum · Your workspace, your keys, your rules.</p>
+    <nav aria-label="Footer navigation">
+      <a href="../RULES.md">Rules</a>
+      <a href="../VIOLATION-POLICY.md">Violation Policy</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

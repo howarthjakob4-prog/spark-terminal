@@ -57,3 +57,12 @@ Available tools: `list_game_projects`, `create_game_project`, `read_game_file`, 
 ```sh
 npm test
 ```
+
+## Rules, policy, and website
+
+- [Spark Terminal Rules](RULES.md) — who can use the Terminal, safety,
+  containment, keys, token budget, and game-tool rules.
+- [Violation Policy](VIOLATION-POLICY.md) — graduated enforcement, immediate
+  termination cases, screening/logging, and how appeals work.
+- [Website](website/index.html) — a static page about Spark Terminal. Open
+  `website/index.html` in a browser; no build step or server is needed.
