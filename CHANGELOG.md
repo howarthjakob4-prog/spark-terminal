@@ -2,6 +2,21 @@
 
 Each entry names the boundary it protects.
 
+## Unreleased — Calm starfield UI
+
+- Rebuilt the Terminal home screen clean-room around a dark blue/black
+  starfield, slim translucent sidebar, centered greeting and suggestion
+  rows, and a large floating rounded composer. Removed the activity
+  rail, top bar, session tabs, and right inspector clutter. Chat, Game
+  Studio, models/keys, token budget, and Decision Judge status remain
+  reachable from the sidebar and composer.
+- Boundary protected: **clean-room layout, Spark's own identity.** No
+  third-party code, assets, logo, or product name were copied; the
+  greeting is generic and contains no person's name.
+- Boundary protected: **keys stay local.** This is a presentation-only
+  change; provider keys, model choices, token accounting, hard rules,
+  and approval/refusal behavior are unchanged.
+
 ## Unreleased — Nemotron Decision judge/router
 
 - Added `decision.js`: NVIDIA Nemotron 3.5 Decision judge/router
@@ -22,7 +37,7 @@ Each entry names the boundary it protects.
   route; NVIDIA's free tier records input/output and is not a
   commercial license. No renter or private data through it until
   commercial terms are checked.
-- UI: Decision Judge panel in the inspector shows enabled status and
+- UI: Decision Judge card in the sidebar shows enabled status and
   the last decision (route, policy, confidence, escalation). Refused
   prompts are not sent; approval/escalation prompts ask first.
 - Tests: `test/decision.test.js` (mock fetch, no real API calls) —

@@ -44,9 +44,6 @@ function renderUsage(usage) {
   }).format(value);
   usageCount.textContent = `${format(usage.tokens)} / ${format(usage.limit)}`;
   usageBar.style.width = `${Math.min(100, (usage.tokens / usage.limit) * 100)}%`;
-  document.querySelector("#inspector-token-used").textContent = format(usage.tokens);
-  document.querySelector("#inspector-token-limit").textContent = format(usage.limit);
-  document.querySelector("#inspector-usage-bar").style.width = `${Math.min(100, (usage.tokens / usage.limit) * 100)}%`;
   dailyLimit.value = usage.limit;
 }
 
@@ -63,14 +60,17 @@ function renderDecision(decision) {
   const last = document.querySelector("#decision-last");
   if (!status || !last) return;
   if (!decision) return;
+  const autoStatus = document.querySelector("#auto-status");
   if (decision.enabled === false && !decision.policy) {
     status.textContent = "Judge disabled — add your NVIDIA key in Settings. Hard rules still protect you.";
+    if (autoStatus) autoStatus.textContent = "HARD RULES";
     return;
   }
   if (decision.model) {
     status.textContent = decision.enabled
       ? `Enabled · ${decision.model} recommends, you decide.`
       : "Judge disabled — add your NVIDIA key in Settings. Hard rules still protect you.";
+    if (autoStatus) autoStatus.textContent = decision.enabled ? "AUTO ON" : "HARD RULES";
     return;
   }
   const pct = (value) => value == null ? "—" : `${Math.round(value * 100)}%`;
@@ -85,9 +85,6 @@ function updateProvider() {
   const provider = config?.providers?.[providerId];
   if (!provider) return;
   modelGlyph.textContent = providerId === "anthropic" ? "✦" : "✳";
-  document.querySelector("#inspector-provider").textContent = provider.label;
-  document.querySelector("#inspector-model").textContent = model;
-  document.querySelector("#inspector-model-glyph").textContent = providerId === "anthropic" ? "✦" : "✳";
   providerStatus.textContent = provider.local ? "Local" : provider.available ? provider.label : "Key needed";
   providerStatus.classList.toggle("offline", !provider.available);
   const anyHostedProvider = Object.entries(config.providers)
@@ -129,10 +126,10 @@ function setWorkspaceMode(mode) {
   const inGames = mode === "games";
   gameStudio.hidden = !inGames;
   document.querySelector("#conversation").hidden = inGames;
-  document.querySelector("#sessions-nav").classList.toggle("active", !inGames);
+  document.querySelector("#new-chat").classList.toggle("active", !inGames);
   document.querySelector("#games-nav").classList.toggle("active", inGames);
   document.querySelector("#session-title").textContent = inGames ? "Game Studio" : "New session";
-  promptInput.placeholder = inGames ? "Describe a game to create or fix..." : "Ask anything...";
+  promptInput.placeholder = inGames ? "Describe a game to create or fix..." : "Ask Spark anything...";
   document.querySelector("#composer-hint").textContent = inGames
     ? "Spark returns a standalone HTML game you can edit and preview."
     : "AI can make mistakes. Check important information.";
@@ -410,7 +407,7 @@ document.querySelector("#new-chat").addEventListener("click", () => {
   gameCode.value = "";
   gamePreview.srcdoc = "<body style='background:#0d1117;color:#9aa8b5;font:14px sans-serif;display:grid;place-items:center;height:90vh'><p>Your game will appear here</p></body>";
   setWorkspaceMode("chat");
-  document.querySelector("#session-title").textContent = "New session";
+  document.querySelector("#session-title").textContent = "New Conversation";
   welcome.hidden = false;
   document.querySelector(".conversation").style.justifyContent = "center";
   promptInput.value = "";
@@ -439,8 +436,13 @@ document.querySelector("#help-button").addEventListener("click", () => helpDialo
 document.querySelector("#notice-help").addEventListener("click", () => helpDialog.showModal());
 document.querySelector("#open-settings").addEventListener("click", () => helpDialog.showModal());
 document.querySelector("#settings-nav").addEventListener("click", () => helpDialog.showModal());
-document.querySelector("#rail-settings").addEventListener("click", () => helpDialog.showModal());
 document.querySelector("#sessions-nav").addEventListener("click", () => setWorkspaceMode("chat"));
+document.querySelector("#mcp-nav").addEventListener("click", () => {
+  setWorkspaceMode("games");
+  promptInput.value = "Use the MCP game tools workflow: help me plan a game project in the local games folder.";
+  resizePrompt();
+  promptInput.focus();
+});
 document.querySelector("#games-nav").addEventListener("click", () => setWorkspaceMode("games"));
 document.querySelector("#run-game").addEventListener("click", previewGame);
 document.querySelector("#fix-game").addEventListener("click", () => {

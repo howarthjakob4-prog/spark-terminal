@@ -3,39 +3,55 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101110">
+    <meta name="theme-color" content="#070b14">
     <title>Spark Terminal</title>
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
     <div class="app-shell">
-      <nav class="activity-rail" aria-label="Workspace tools">
-        <button class="rail-action selected" type="button" aria-label="Agent workspace" title="Agent workspace">◇</button>
-        <button class="rail-action" id="rail-settings" type="button" aria-label="Settings" title="Settings">⚙</button>
-        <div class="rail-spacer"></div>
-        <span class="rail-avatar" aria-label="Local workspace">S</span>
-      </nav>
       <aside class="sidebar">
-        <a class="brand" href="/" aria-label="Spark Terminal home">
-          <span class="brand-mark" id="brand-mark" aria-hidden="true">✳</span>
-          <span>spark<span class="brand-light">terminal</span></span>
-        </a>
+        <div class="sidebar-top">
+          <a class="brand" href="/" aria-label="Spark Terminal home">
+            <span class="brand-mark" id="brand-mark" aria-hidden="true">✳</span>
+            <span>spark<span class="brand-light">terminal</span></span>
+          </a>
+          <span class="sidebar-window-icons" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
 
-        <button id="new-chat" class="new-chat" type="button">
-          <span aria-hidden="true">＋</span> New session
-          <kbd>⌘ K</kbd>
-        </button>
+        <nav class="side-nav" aria-label="Spark Terminal">
+          <button id="new-chat" class="nav-item nav-button active" type="button">
+            <span class="nav-icon">＋</span> New Conversation
+          </button>
+          <button class="nav-item nav-button" id="games-nav" type="button">
+            <span class="nav-icon">◎</span> Game Studio
+          </button>
+          <button class="nav-item nav-button" id="settings-nav" type="button">
+            <span class="nav-icon">▦</span> Models &amp; keys
+          </button>
+        </nav>
 
-        <div class="side-section">
-          <p class="side-label">AGENT WORKSPACE</p>
-          <button class="nav-item nav-button active" id="sessions-nav" type="button"><span class="nav-icon">◇</span> Agent sessions <span class="nav-trailing">1</span></button>
-          <button class="nav-item nav-button muted" id="games-nav" type="button"><span class="nav-icon">▣</span> Game Studio <span class="nav-trailing">↗</span></button>
-          <p class="side-label section-spacer">TOOLS</p>
-          <button class="nav-item nav-button" id="settings-nav" type="button"><span class="nav-icon">⚙</span> Models &amp; keys <span class="nav-trailing">↗</span></button>
+        <div class="recent">
+          <p class="side-label">RECENT</p>
+          <button class="recent-row" id="sessions-nav" type="button">
+            <span class="recent-icon">◇</span>
+            <span class="recent-text"><strong id="session-title">New Conversation</strong><small>Agent session</small></span>
+            <span class="nav-trailing">1</span>
+          </button>
+          <button class="recent-row" id="mcp-nav" type="button">
+            <span class="recent-icon">⌘</span>
+            <span class="recent-text"><strong>MCP game tools</strong><small>Local games folder only</small></span>
+            <span class="nav-trailing">↗</span>
+          </button>
         </div>
 
         <div class="sidebar-bottom">
-          <div class="usage-card">
+          <section class="judge-card" aria-label="Decision Judge">
+            <div class="card-heading"><span>DECISION JUDGE</span><span id="auto-status">AUTO</span></div>
+            <p id="decision-status">Add your NVIDIA key in Settings to enable the judge/router. Hard rules still protect you without it.</p>
+            <p id="decision-last">No decision yet this session.</p>
+          </section>
+
+          <section class="usage-card" aria-label="Spark token budget">
             <div class="usage-heading">
               <span class="side-label">SPARK TOKENS</span>
               <span id="usage-count" class="usage-count">— / —</span>
@@ -48,7 +64,12 @@
               <button id="save-limit" type="button" aria-label="Save daily limit">↵</button>
             </div>
             <p id="settings-status" class="settings-status">Resets at midnight UTC.</p>
-          </div>
+          </section>
+
+          <button class="settings-row" id="open-settings" type="button">
+            <span aria-hidden="true">⚙</span> Settings
+            <small>Keys stay on this device</small>
+          </button>
           <div class="profile">
             <div class="avatar">S</div>
             <div><strong>Local workspace</strong><small>Private by default</small></div>
@@ -58,35 +79,27 @@
       </aside>
 
       <main class="main">
-        <header class="topbar">
-          <div class="breadcrumbs"><span>Workspace</span><span class="crumb-divider">/</span><strong>Terminal</strong></div>
-          <div class="topbar-right">
-            <span class="connection"><i></i> Agent ready</span>
-            <button id="logout-button" class="logout-button" type="button" hidden>Sign out</button>
-            <button class="icon-button" id="help-button" title="Setup information" aria-label="Setup information">?</button>
-          </div>
-        </header>
+        <div class="main-tools">
+          <span class="connection"><i></i> Agent ready</span>
+          <button id="logout-button" class="logout-button" type="button" hidden>Sign out</button>
+          <button class="icon-button" id="help-button" title="Setup information" aria-label="Setup information">?</button>
+        </div>
 
-        <div class="workbench">
-          <section class="terminal" aria-label="AI agent workspace">
-            <div class="session-bar">
-              <div class="session-tab"><span class="session-tab-icon">✳</span><span id="session-title">New session</span><span class="session-tab-close">×</span></div>
-              <span class="session-context">LOCAL WORKSPACE <i></i></span>
-            </div>
+        <section class="terminal" aria-label="AI agent workspace">
           <div id="conversation" class="conversation" aria-live="polite">
             <div id="welcome" class="welcome">
-              <div class="welcome-spark">✳</div>
-              <p class="eyebrow">SPARK AGENT WORKSPACE</p>
-              <h1>What are we<br><em>building?</em></h1>
-              <p class="welcome-copy">Start a session with your favorite model.<br>Your workspace, your keys, your rules.</p>
+              <div class="welcome-spark" aria-hidden="true">✳</div>
+              <h1>Good to see you. What's next?</h1>
               <div class="suggestions">
-                <button class="suggestion" data-prompt="Help me break down a big idea into a practical plan."><span>↗</span> Turn an idea into a plan</button>
-                <button class="suggestion" data-prompt="Explain a tricky concept clearly, with a simple example."><span>⌘</span> Make something make sense</button>
-                <button class="suggestion" data-prompt="Write a small JavaScript function that formats a date as a friendly label."><span>⌁</span> Get a coding assist</button>
+                <button class="suggestion" data-prompt="Build me a small web app and explain how to run it."><span class="suggestion-icon blue">◉</span> Build me a web app</button>
+                <button class="suggestion" data-prompt="Help me add an AI feature to my app with my own model key."><span class="suggestion-icon cyan">✦</span> Add an AI feature to my app</button>
+                <button class="suggestion" data-prompt="Help me break down a big idea into a practical plan."><span class="suggestion-icon violet">↗</span> Turn an idea into a plan</button>
+                <button class="suggestion" data-prompt="Write a small JavaScript function that formats a date as a friendly label."><span class="suggestion-icon green">⌁</span> Get a coding assist</button>
               </div>
             </div>
             <div id="messages" class="messages"></div>
           </div>
+
           <section id="game-studio" class="game-studio" hidden aria-label="Game Studio">
             <div class="game-studio-heading">
               <div>
@@ -119,9 +132,14 @@
               <button id="notice-help" type="button">Setup guide</button>
             </div>
             <form id="chat-form" class="composer">
-              <textarea id="prompt" rows="1" placeholder="Ask anything..." aria-label="Message" maxlength="12000"></textarea>
+              <div class="composer-context">
+                <span><span class="context-icon">▣</span> This Computer <i>·</i> Local workspace</span>
+                <span id="provider-status" class="provider-status"></span>
+              </div>
+              <textarea id="prompt" rows="1" placeholder="Ask Spark anything..." aria-label="Message" maxlength="12000"></textarea>
               <div class="composer-footer">
                 <div class="composer-controls">
+                  <span class="plus-control" aria-hidden="true">＋</span>
                   <label class="model-select-wrap">
                     <span class="model-glyph" id="model-glyph">✳</span>
                     <select id="model-select" aria-label="AI model">
@@ -129,58 +147,20 @@
                     </select>
                     <span class="select-chevron">⌄</span>
                   </label>
-                  <span id="provider-status" class="provider-status"></span>
                 </div>
                 <div class="send-side">
                   <span class="enter-hint">↵ to send</span>
-                  <button class="send-button" id="send-button" type="submit" aria-label="Send message">
-                    <span>↑</span>
-                  </button>
+                  <span class="auto-pill">Auto judge</span>
+                  <button class="send-button" id="send-button" type="submit" aria-label="Send message"><span>↑</span></button>
                 </div>
               </div>
             </form>
             <p class="disclaimer" id="composer-hint">AI can make mistakes. Check important information.</p>
           </div>
-          </section>
-          <aside class="inspector" aria-label="Agent and model details">
-            <div class="inspector-heading">
-              <span class="side-label">AGENT DETAILS</span>
-              <span class="inspector-menu">···</span>
-            </div>
-            <div class="agent-card">
-              <div class="agent-card-top"><span class="agent-orb">✳</span><span class="agent-live"><i></i> READY</span></div>
-              <strong>Spark Agent</strong>
-              <p>Your AI workspace is ready. Choose a model and send a prompt to begin.</p>
-            </div>
-            <div class="inspector-section">
-              <div class="inspector-label">ACTIVE MODEL</div>
-              <div class="active-model">
-                <span id="inspector-model-glyph">✳</span>
-                <span><strong id="inspector-provider">OpenAI</strong><small id="inspector-model">gpt-4o-mini</small></span>
-                <span class="model-live-dot"></span>
-              </div>
-            </div>
-            <div class="inspector-section">
-              <div class="inspector-label">SPARK TOKEN BUDGET <span>DAILY</span></div>
-              <div class="inspector-budget"><strong id="inspector-token-used">0</strong><span> / </span><span id="inspector-token-limit">100k</span></div>
-              <div class="progress-track"><div id="inspector-usage-bar" class="progress-bar"></div></div>
-              <p class="inspector-note">Shared across your models · resets at midnight UTC</p>
-            </div>
-            <div class="inspector-section">
-              <div class="inspector-label">DECISION JUDGE <span>NEMOTRON</span></div>
-              <p class="inspector-note" id="decision-status">Add your NVIDIA key in Settings to enable the judge/router. Hard rules still protect you without it.</p>
-              <p class="inspector-note" id="decision-last">No decision yet this session.</p>
-            </div>
-            <div class="inspector-section inspector-manage">
-              <div class="inspector-label">WORKSPACE</div>
-              <p>Connect providers and manage the models your agent can use.</p>
-              <button id="open-settings" type="button">Manage models &amp; keys <span>↗</span></button>
-            </div>
-            <div class="inspector-footer"><span class="secure-mark">⌑</span> Keys stay on this device</div>
-          </aside>
-        </div>
+        </section>
       </main>
     </div>
+
     <dialog id="help-dialog">
       <div class="dialog-heading">
         <div><span class="dialog-spark">✳</span><span class="eyebrow">SETTINGS</span></div>
