@@ -76,7 +76,24 @@ Center (planned for next year as a separate $15/month plan metered in
 Embers; not live yet, and Guest Computer stays off until then).
 
 - Spark Terminal uses **your own API keys** for hosted providers such as
-  OpenAI, Claude, and OpenRouter. Ollama can run locally without a hosted key.
+  OpenAI, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek, and OpenRouter (the GPT-OSS group
+  shares your OpenRouter key; Meta Muse Media shares your Meta key). Ollama can run locally without a hosted key.
+- The model picker lists the GPT, Claude, Meta Muse, Grok, Gemini, DeepSeek, and GPT-OSS catalogs grouped by
+  provider, but **listing a model does not grant access** — your key
+  and account decide what runs. Models without a key stay disabled as
+  "key needed". Mythos (vetted only) and GPT-6 Cyber (approved only)
+  are not selectable. Meta Muse in the picker is Meta's Muse model
+  family via API, not Muse the personal agent — no memory or
+  personality travels with it. Muse Image/Video are media
+  generation models: they need your Meta key and are not wired to
+  chat; Spark does not fake generation. DeepSeek lists `deepseek-flash` (current Flash id, served by DeepSeek-V4.1-Flash; legacy `deepseek-v4-flash` forwards to it) and `deepseek-v4-pro`, key-needed until your paid DeepSeek key exists, with normal counting — no credit surcharge is set for DeepSeek.
+- **Custom Gateway:** you may add an OpenAI-compatible gateway base
+  URL + key in Settings. Spark discovers its models server-side and
+  routes chat through it; GPT-6.3 appears only if that gateway key
+  grants it. The key stays on your device and is never returned to
+  the browser. Only add gateways you trust: your prompts go there,
+  and that gateway's terms apply. Do not use a gateway to bypass a
+  provider's terms, paywalls, or access controls.
 
 - The optional **Decision judge/router** uses NVIDIA Nemotron 3.5
   Decision, NVIDIA's model, through NVIDIA's hosted endpoint with your
@@ -93,6 +110,32 @@ Embers; not live yet, and Guest Computer stays off until then).
 - You are responsible for what your keys are used for and for the bill your
   provider charges you.
 
+### Ferrum Apex 6.1 is private, contained, and locked
+
+- **Ferrum Apex 6.1 (4B)** appears in Spark Terminal as Ferrum's own
+  **private** model. It is contained on Ferrum Cloud; its weights and
+  adapter **never ship** with the Terminal and must never be copied,
+  extracted, or run outside containment.
+- Honest status: Apex r12 is saved but **unscored**, its gates have not
+  passed, and it is **not live**. The Terminal entry stays locked —
+  "unlocks after r12 scoring + Jakob's verdict" — until Jakob decides
+  otherwise. Apex takes no user key and is never the default model.
+- **Jakob's owner kill switch wins over everything.** `/apex disable`
+  in the composer turns Apex off instantly and persistently, even if a
+  contained endpoint is configured. `/apex enable` only re-opens the
+  door; Apex remains locked until the endpoint, scoring, and verdict
+  gates are all satisfied. `/apex status` reports the state. These
+  commands are handled locally and are never sent to a model.
+- **The global kill switch affects everyone.** A central switch service
+  (`apex-killswitch/`, runs on Ferrum Cloud) holds one Apex on/off
+  state for all terminals. When Jakob disables Apex there, every
+  terminal blocks Apex chat — no local setting overrides it. If a
+  terminal cannot verify the global state, it fails closed for Apex
+  only. Only Jakob holds the owner token that flips the global switch;
+  regular users' `/apex disable` is local-only. The service is code-
+  ready but **not deployed public yet**; Apex remains locked/unscored
+  until scoring + Jakob's verdict either way.
+
 ## 6. Token budget is a cap, not a billing promise
 
 - The daily Spark-token budget is a **usage cap you control**. It helps you
@@ -102,6 +145,18 @@ Embers; not live yet, and Guest Computer stays off until then).
 - Provider usage is billed separately by that provider under your account and
   plan. A token count reported by a provider may differ from what you expect;
   the provider's own billing records control.
+- Spark tokens meter **every** provider (GPT, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek,
+  GPT-OSS, OpenRouter, Ollama, Custom Gateway, contained Apex when
+  unlocked). Jakob's pricing rules: each use of a Gemini or GPT-OSS
+  model adds a flat **+5,000 credits**, each xAI Grok use a flat
+  **+20,000 credits**, and each Meta Muse run a flat
+  **+50,000 credits** on top of normal usage
+  counting, shown in the picker badge, on the reply, and in usage.
+  Budget/credits only — not billing, no Embers conversion. Reported
+  usage counts exactly; when a provider reports none, Spark counts a
+  labeled estimate, shown as estimated in the sidebar, Settings, and
+  on the reply. Metering is a budget cap only — not billing, not a
+  price, and not an Embers conversion.
 
 ## 7. Game Studio and MCP game tools
 
@@ -132,7 +187,7 @@ given you clear written permission, and only within that permission.
 
 ## 9. Provider terms still apply
 
-When you connect OpenAI, Claude, OpenRouter, Ollama, or any other provider,
+When you connect OpenAI, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek, OpenRouter, Ollama, or any other provider,
 that provider's terms and policies also apply to your use. If these rules and
 a provider's terms disagree, follow the stricter one for that use.
 
@@ -146,3 +201,5 @@ Spark Terminal after an update means you accept the updated rules.
 
 Questions about these rules: contact Ferrum Support. Alex from Ferrum Support
 can explain the rules and draft a reply, but Jakob makes final decisions.
+
+> ⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting. Providers are identified by name only — no logos. Each picker family shows its company, a short description, its credit price (Gemini/GPT-OSS +5,000, Grok +20,000, Muse +50,000 per use; others normal counting), and key-needed honesty — listing a model is not access.

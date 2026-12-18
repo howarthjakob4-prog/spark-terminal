@@ -37,6 +37,40 @@ const GAME_SYSTEM_PROMPT = [
   "Make the game playable, explain controls briefly, and preserve the user's intent when fixing existing code.",
 ].join(" ");
 
+
+// Clean typographic company badge (name only, subtle brand-ish
+// color) for respectful identification — no logo artwork.
+function providerBadge(provider) {
+  const badge = document.createElement("span");
+  badge.className = "company-badge";
+  badge.textContent = provider?.badge?.label || provider?.company || provider?.label || "Model";
+  const color = provider?.badge?.color;
+  if (color) { badge.style.color = color; badge.style.borderColor = color; }
+  return badge;
+}
+function providerLabel(provider, text) {
+  const label = document.createElement("span");
+  label.className = "managed-label";
+  const main = document.createElement("span");
+  main.className = "managed-main";
+  main.textContent = text;
+  label.append(providerBadge(provider), main);
+  if (provider?.description) {
+    const desc = document.createElement("small");
+    desc.className = "managed-desc";
+    desc.textContent = provider.description;
+    label.append(desc);
+    label.title = provider.description;
+  }
+  return label;
+}
+
+function surchargeBadge(provider, model) {
+  const amount = provider.creditSurcharge
+    || (/^muse-/i.test(model) ? 50000 : /^grok-/i.test(model) ? 20000 : /gpt-oss/i.test(model) ? 5000 : 0);
+  return amount ? ` · +${amount.toLocaleString()} credits` : "";
+}
+
 function renderUsage(usage) {
   const format = (value) => new Intl.NumberFormat(undefined, {
     notation: "compact",
@@ -45,6 +79,22 @@ function renderUsage(usage) {
   usageCount.textContent = `${format(usage.tokens)} / ${format(usage.limit)}`;
   usageBar.style.width = `${Math.min(100, (usage.tokens / usage.limit) * 100)}%`;
   dailyLimit.value = usage.limit;
+  const estimated = usage.estimatedTokens || 0;
+  const surcharge = usage.surchargeCredits || 0;
+  const estimateNote = document.querySelector("#usage-estimate");
+  if (estimateNote) {
+    estimateNote.textContent = (estimated > 0
+      ? `${format(estimated)} of today's Spark tokens are estimates (provider reported no usage).`
+      : "All of today's Spark tokens were provider-reported.")
+      + (surcharge > 0 ? ` Includes ${surcharge.toLocaleString()} credits of model surcharge (Gemini/GPT-OSS +5,000, Grok +20,000, Muse +50,000 per use).` : "");
+  }
+  const settingsUsage = document.querySelector("#settings-usage");
+  if (settingsUsage) {
+    settingsUsage.textContent =
+      `Spark tokens used today: ${usage.tokens.toLocaleString()} / ${usage.limit.toLocaleString()}` +
+      (estimated > 0 ? ` (${estimated.toLocaleString()} estimated` : " (all provider-reported")
+      + (surcharge > 0 ? `${estimated > 0 ? ", " : ", "}${surcharge.toLocaleString()} model surcharge credits).` : ").");
+  }
 }
 
 function selectedModel() {
@@ -84,11 +134,29 @@ function updateProvider() {
   const { providerId, model } = selectedModel();
   const provider = config?.providers?.[providerId];
   if (!provider) return;
-  modelGlyph.textContent = providerId === "anthropic" ? "✦" : "✳";
-  providerStatus.textContent = provider.local ? "Local" : provider.available ? provider.label : "Key needed";
+  modelGlyph.replaceChildren(providerBadge(provider));
+  providerStatus.textContent = provider.private
+    ? (provider.disabled ? "Disabled by owner" : provider.locked ? "Private · Locked" : "Private · Contained")
+    : provider.gateway
+      ? (provider.available ? "Custom Gateway" : provider.configured ? "Gateway · no models" : "Gateway · key needed")
+      : provider.media ? "Media · not wired to chat"
+      : provider.local ? "Local" : provider.available ? provider.label : "Key needed";
   providerStatus.classList.toggle("offline", !provider.available);
+  const info = document.querySelector("#model-info");
+  if (info) {
+    const credit = surchargeBadge(provider, model).replace(/^ · /, "");
+    const access = provider.private
+      ? (provider.locked ? "Private · Locked" : "Private · Contained")
+      : provider.media ? "Media generation · not wired to chat"
+      : provider.local ? "Local · no key needed"
+      : provider.available ? "Key connected" : "Key needed — listing is not access";
+    const text = document.createElement("span");
+    text.textContent = `${provider.company || provider.label} · ${model} — ${provider.description || ""}${credit ? ` (${credit} per use)` : ""} · ${access}`;
+    info.replaceChildren(providerBadge(provider), text);
+    info.title = "Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting.";
+  }
   const anyHostedProvider = Object.entries(config.providers)
-    .some(([id, item]) => id !== "ollama" && item.available);
+    .some(([id, item]) => id !== "ollama" && !item.private && item.available);
   setupNotice.hidden = anyHostedProvider;
 }
 
@@ -141,11 +209,22 @@ function renderManager() {
   for (const [providerId, provider] of Object.entries(config.providers)) {
     const row = document.createElement("div");
     row.className = "managed-row";
-    const label = document.createElement("span");
-    label.textContent = provider.label;
+    const label = providerLabel(provider, `${provider.company || provider.label} · ${provider.label}`);
     const state = document.createElement("span");
     state.className = "managed-state";
-    state.textContent = provider.local
+    state.textContent = provider.private
+      ? (provider.locked ? "Private · contained · locked" : "Private · contained")
+      : provider.gateway
+        ? (provider.configured ? `${provider.models.length} discovered model${provider.models.length === 1 ? "" : "s"}` : "Not connected")
+        : provider.media
+        ? (config.providers[provider.keySharedWith]?.available
+          ? "Media generation — uses your Meta key · not wired to chat"
+          : "Media generation — needs Meta key · not wired to chat")
+        : provider.keySharedWith
+        ? (provider.available
+          ? `Uses your ${config.providers[provider.keySharedWith]?.label || "shared"} key`
+          : `Needs ${config.providers[provider.keySharedWith]?.label || "shared"} key`)
+      : provider.local
       ? "Local model · no key required"
       : provider.keyStored
         ? "Key saved"
@@ -153,7 +232,13 @@ function renderManager() {
           ? "From environment"
           : "Not connected";
     row.append(label, state);
-    if (provider.keyStored) {
+    if (provider.gateway && provider.configured) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.dataset.removeGateway = "true";
+      remove.textContent = "Remove";
+      row.append(remove);
+    } else if (provider.keyStored) {
       const remove = document.createElement("button");
       remove.type = "button";
       remove.dataset.removeKey = providerId;
@@ -191,8 +276,14 @@ function renderManager() {
     for (const model of provider.models) {
       const row = document.createElement("div");
       row.className = "managed-row";
-      const label = document.createElement("span");
-      label.textContent = `${provider.label} · ${model}`;
+      const label = providerLabel(provider, provider.private
+        ? `${provider.label} · ${model}${provider.disabled ? " · Disabled" : provider.locked ? " · Locked" : ""}`
+        : provider.gateway
+          ? `${provider.label} · ${model} · discovered`
+          : provider.media
+            ? `${provider.label} · ${model} · media generation — needs Meta key, not wired to chat${surchargeBadge(provider, model)}`
+            : `${provider.label} · ${model}${provider.available ? "" : " · key needed"}${surchargeBadge(provider, model)}`);
+      if (provider.private || provider.gateway) { row.append(label); modelList.append(row); continue; }
       const remove = document.createElement("button");
       remove.type = "button";
       remove.dataset.removeModel = providerId;
@@ -201,27 +292,73 @@ function renderManager() {
       row.append(label, remove);
       modelList.append(row);
     }
+    if (provider.gateway && provider.models.length === 0) {
+      const row = document.createElement("div");
+      row.className = "managed-row";
+      const label = providerLabel(provider, "Custom Gateway · add base URL + key above to discover models");
+      row.append(label);
+      modelList.append(row);
+    }
+  }
+  const gateway = config.providers.gateway;
+  const baseInput = document.querySelector("#gateway-base-url");
+  const gatewayStatus = document.querySelector("#gateway-status");
+  if (gateway && baseInput && document.activeElement !== baseInput) {
+    baseInput.value = gateway.baseUrl || "";
+  }
+  if (gateway && gatewayStatus && !gatewayStatus.dataset.sticky) {
+    gatewayStatus.textContent = gateway.configured
+      ? `${gateway.models.length} model${gateway.models.length === 1 ? "" : "s"} discovered from your gateway.`
+      : "No custom gateway connected yet.";
   }
 }
 
+const PROVIDER_ORDER = ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"];
+
 function rebuildModelSelect() {
-  const previous = modelSelect.value;
+  const previous = modelSelect.dataset.userSelected ? modelSelect.value : "";
   modelSelect.replaceChildren();
   let firstAvailable;
-  for (const [providerId, provider] of Object.entries(config.providers)) {
+  for (const providerId of PROVIDER_ORDER) {
+    const provider = config.providers[providerId];
+    if (!provider) continue;
+    const group = document.createElement("optgroup");
+    group.label = provider.group || provider.label;
+    if (provider.models.length === 0) {
+      const option = document.createElement("option");
+      option.value = `${providerId}::`;
+      option.textContent = provider.gateway
+        ? "Custom Gateway · add base URL + key in Settings"
+        : `${provider.label} · no models`;
+      option.disabled = true;
+      group.append(option);
+    }
     for (const model of provider.models) {
       const option = document.createElement("option");
       option.value = `${providerId}::${model}`;
-      option.textContent = `${provider.label} · ${model}`;
+      option.textContent = provider.private && provider.disabled
+        ? `${model} · Disabled by owner`
+        : provider.private && provider.locked
+          ? `${model} · Private · Locked`
+          : provider.private
+            ? `${model} · Private`
+            : provider.media
+              ? `${model} · media generation — needs Meta key, not wired to chat${surchargeBadge(provider, model)}`
+              : !provider.available && !provider.local
+                ? `${model} · key needed${surchargeBadge(provider, model)}`
+                : `${model}${surchargeBadge(provider, model)}`;
       option.disabled = !provider.available;
-      modelSelect.append(option);
-      if (provider.available && !firstAvailable) firstAvailable = option.value;
+      if (provider.description) option.title = `${provider.company || provider.label} — ${provider.description}`;
+      group.append(option);
+      // Apex is private and never the default selection.
+      if (provider.available && !provider.private && !firstAvailable) firstAvailable = option.value;
     }
+    modelSelect.append(group);
   }
   const stillAvailable = [...modelSelect.options].some(
     (option) => option.value === previous && !option.disabled,
   );
-  modelSelect.value = stillAvailable ? previous : firstAvailable || modelSelect.options[0]?.value || "";
+  modelSelect.value = stillAvailable ? previous : firstAvailable || "";
 }
 
 function addMessage(role, content, { error = false, typing = false } = {}) {
@@ -257,9 +394,53 @@ function scrollToBottom() {
   document.querySelector(".conversation").scrollTop = document.querySelector(".conversation").scrollHeight;
 }
 
+async function runApexCommand(command) {
+  // Owner commands are intercepted locally and never sent to any model
+  // or to the decision judge.
+  showConversation();
+  addMessage("user", `/apex ${command}`);
+  promptInput.value = "";
+  resizePrompt();
+  if (command === "enable" && !window.confirm(
+    "Re-enable the Apex door? This does NOT make Apex live — it stays locked until a contained endpoint is configured and r12 scoring + Jakob's verdict gates pass.",
+  )) {
+    addMessage("assistant", "Enable cancelled — Apex stays disabled by owner.");
+    return;
+  }
+  try {
+    const response = await fetch("/api/apex/command", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command }),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Command failed.");
+    if (config?.providers) config.providers["ferrum-apex"] = result.apex;
+    renderApex();
+    rebuildModelSelect();
+    updateProvider();
+    const apex = result.apex;
+    addMessage("assistant", result.message || apex.status);
+  } catch (error) {
+    addMessage("assistant", error.message || "Could not run that owner command.", { error: true });
+  } finally {
+    promptInput.focus();
+    scrollToBottom();
+  }
+}
+
 async function sendPrompt(value) {
   const text = value.trim();
   if (!text || busy) return;
+  const apexCommand = text.match(/^\/apex\s+(status|disable|enable)$/i);
+  if (apexCommand) { await runApexCommand(apexCommand[1].toLowerCase()); return; }
+  if (/^\/apex\b/i.test(text)) {
+    showConversation();
+    addMessage("user", text);
+    addMessage("assistant", "Owner commands: /apex status · /apex disable (instant kill switch) · /apex enable (re-opens the door only, still locked until scoring + verdict).");
+    promptInput.value = ""; resizePrompt(); promptInput.focus();
+    return;
+  }
   const activeHistory = workspaceMode === "games" ? gameHistory : history;
   if (activeHistory.length === 0) {
     document.querySelector("#session-title").textContent = text.length > 28 ? `${text.slice(0, 27)}…` : text;
@@ -325,13 +506,14 @@ async function sendPrompt(value) {
       responseMessage.message.remove();
       addMessage("assistant", result.error || "Something went wrong.", { error: true });
       if (result.usage) renderUsage(result.usage);
-      if (response.status === 503) helpDialog.showModal();
+      if (response.status === 503 && selection.providerId !== "ferrum-apex") helpDialog.showModal();
       return;
     }
     responseMessage.text.textContent = result.text;
     activeHistory.push({ role: "assistant", content: result.text });
     renderUsage(result.usage);
-    responseMessage.message.querySelector(".message-name").textContent = result.model;
+    responseMessage.message.querySelector(".message-name").textContent =
+      `${result.model} · ${result.tokens.toLocaleString()} Spark tokens${result.creditSurcharge ? ` (incl. +${result.creditSurcharge.toLocaleString()} credits surcharge)` : ""}${result.tokensEstimated ? " (estimated)" : ""}`;
     if (workspaceMode === "games") showGeneratedGame(result.text);
   } catch {
     responseMessage.message.remove();
@@ -349,6 +531,33 @@ function resizePrompt() {
   promptInput.style.height = `${Math.min(promptInput.scrollHeight, 155)}px`;
 }
 
+function renderApex() {
+  const apex = config?.providers?.["ferrum-apex"];
+  const badge = document.querySelector("#apex-badge");
+  const status = document.querySelector("#apex-status");
+  const note = document.querySelector("#apex-settings-note");
+  if (!apex || !badge || !status) return;
+  badge.textContent = apex.globalDisabled
+    ? "GLOBAL DISABLED BY OWNER"
+    : apex.global?.failClosed
+      ? "GLOBAL CHECK FAILED · FAIL CLOSED"
+      : apex.disabled
+        ? "DISABLED BY OWNER"
+        : apex.locked ? "PRIVATE · LOCKED" : "PRIVATE · CONTAINED";
+  status.textContent = apex.globalDisabled
+    ? "GLOBAL DISABLED BY OWNER — Apex is off for everyone until Jakob runs /apex enable."
+    : apex.global?.failClosed
+      ? "Global kill-switch check failed — failing closed for Apex only. Other models unaffected."
+      : apex.disabled
+        ? "Disabled by owner — kill switch on. /apex enable re-opens the door only; Apex stays locked until scoring + verdict."
+        : apex.locked
+          ? "Contained on Ferrum Cloud — unlocks after r12 scoring + Jakob's verdict. Weights never ship. Owner: /apex disable"
+          : "Private · contained endpoint configured server-side. Weights never ship. Owner: /apex disable";
+  if (note) note.textContent = apex.locked
+    ? "Ferrum Apex 6.1 · Private is Ferrum's own contained model — locked until r12 scoring + Jakob's verdict. It takes no user key and its weights never ship."
+    : "Ferrum Apex 6.1 · Private is Ferrum's own contained model, reached only through a server-side contained endpoint. It takes no user key and its weights never ship.";
+}
+
 async function loadConfig() {
   try {
     const response = await fetch("/api/config");
@@ -357,6 +566,7 @@ async function loadConfig() {
     rebuildModelSelect();
     renderUsage(config.usage);
     renderManager();
+    renderApex();
     renderDecision(config.decision);
     updateProvider();
   } catch {
@@ -395,7 +605,10 @@ promptInput.addEventListener("keydown", (event) => {
   }
 });
 
-modelSelect.addEventListener("change", updateProvider);
+modelSelect.addEventListener("change", () => {
+  modelSelect.dataset.userSelected = "true";
+  updateProvider();
+});
 document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => sendPrompt(button.dataset.prompt));
 });
@@ -523,6 +736,10 @@ document.querySelector("#key-form").addEventListener("submit", async (event) => 
 });
 
 keyList.addEventListener("click", async (event) => {
+  if (event.target.closest("[data-remove-gateway]")) {
+    await removeGateway();
+    return;
+  }
   const button = event.target.closest("[data-remove-key]");
   if (!button) return;
   managerStatus.textContent = "";
@@ -536,6 +753,52 @@ keyList.addEventListener("click", async (event) => {
     managerStatus.textContent = error.message || "Could not remove API key.";
   }
 });
+
+
+async function gatewayRequest(path, options, successMessage) {
+  const status = document.querySelector("#gateway-status");
+  status.dataset.sticky = "true";
+  status.textContent = "Contacting your gateway…";
+  try {
+    const response = await fetch(path, options);
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Gateway request failed.");
+    await loadConfig();
+    status.dataset.sticky = "true";
+    status.textContent = typeof successMessage === "function" ? successMessage(result) : successMessage;
+    return result;
+  } catch (error) {
+    status.dataset.sticky = "true";
+    status.textContent = error.message || "Gateway request failed.";
+    return null;
+  }
+}
+
+async function removeGateway() {
+  const result = await gatewayRequest("/api/gateway", { method: "DELETE" }, "Custom gateway removed. Its key and discovered models are gone from this device.");
+  if (result) document.querySelector("#gateway-api-key").value = "";
+}
+
+document.querySelector("#gateway-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const keyInput = document.querySelector("#gateway-api-key");
+  const result = await gatewayRequest("/api/gateway", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      baseUrl: document.querySelector("#gateway-base-url").value.trim(),
+      apiKey: keyInput.value,
+    }),
+  }, (data) => `Gateway saved — ${data.discovered} model${data.discovered === 1 ? "" : "s"} discovered and added to the picker.`);
+  if (result) keyInput.value = "";
+});
+
+document.querySelector("#gateway-refresh").addEventListener("click", async () => {
+  await gatewayRequest("/api/gateway/refresh", { method: "POST" },
+    (data) => `Refreshed — ${data.discovered} model${data.discovered === 1 ? "" : "s"} now in the picker.`);
+});
+
+document.querySelector("#gateway-remove").addEventListener("click", removeGateway);
 
 document.querySelector("#model-form").addEventListener("submit", async (event) => {
   event.preventDefault();

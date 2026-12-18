@@ -168,7 +168,7 @@ test("invalid limits and missing provider keys return clear errors", async () =>
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         provider: "anthropic",
-        model: "claude-3-5-haiku-latest",
+        model: "claude-haiku-4-5-20251001",
         messages: [{ role: "user", content: "Hi" }],
       }),
     });
@@ -222,7 +222,8 @@ test("API keys and custom models persist locally without exposing key material",
     const config = await configResponse.json();
     assert.equal(config.providers.openai.available, true);
     assert.equal(config.providers.openai.keyStored, true);
-    assert.deepEqual(config.providers.openai.models, ["gpt-4o-mini"]);
+    assert.equal(config.providers.openai.models[0], "gpt-6.3-astra");
+    assert.equal(config.providers.openai.models.at(-1), "gpt-4o-mini");
     assert.equal(JSON.stringify(config).includes("test-secret-key-value"), false);
     assert.equal(fs.statSync(configPath).mode & 0o777, 0o600);
     assert.equal(JSON.parse(fs.readFileSync(configPath, "utf8")).apiKeys.openai, "test-secret-key-value");
@@ -237,6 +238,179 @@ test("API keys and custom models persist locally without exposing key material",
     assert.equal(restartedConfig.providers.openai.available, true);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("Ferrum Apex 6.1 is private, contained, and locked by default", async () => {
+  let providerCalls = 0;
+  await withServer({
+    env: {},
+    fetchImpl: async () => { providerCalls += 1; throw new Error("must not be called"); },
+  }, async (baseUrl) => {
+    const config = await (await fetch(`${baseUrl}/api/config`)).json();
+    const apex = config.providers["ferrum-apex"];
+    assert.equal(apex.label, "Ferrum Apex 6.1 · Private");
+    assert.equal(apex.private, true);
+    assert.equal(apex.contained, true);
+    assert.equal(apex.locked, true);
+    assert.equal(apex.available, false);
+    assert.deepEqual(apex.models, ["ferrum-apex-6.1-4b"]);
+    assert.match(apex.status, /unlocks after r12 scoring/);
+
+    const chat = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider: "ferrum-apex",
+        model: "ferrum-apex-6.1-4b",
+        messages: [{ role: "user", content: "Hi" }],
+      }),
+    });
+    assert.equal(chat.status, 503);
+    assert.match((await chat.json()).error, /private and contained.*locked/s);
+    assert.equal(providerCalls, 0);
+
+    // Apex takes no user key and its model cannot be added/removed.
+    const key = await fetch(`${baseUrl}/api/keys`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "ferrum-apex", apiKey: "test-secret-value" }),
+    });
+    assert.equal(key.status, 400);
+    const add = await fetch(`${baseUrl}/api/models`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "ferrum-apex", model: "other" }),
+    });
+    assert.equal(add.status, 400);
+    const remove = await fetch(`${baseUrl}/api/models/ferrum-apex/ferrum-apex-6.1-4b`, { method: "DELETE" });
+    assert.equal(remove.status, 404);
+  });
+});
+
+test("configured Apex endpoint proxies server-side without exposing token or endpoint", async () => {
+  let upstreamUrl; let upstreamOptions;
+  await withServer({
+    env: {
+      FERRUM_APEX_ENDPOINT: "https://apex.contained.example/v1",
+      FERRUM_APEX_TOKEN: "test-apex-token-value",
+    },
+    fetchImpl: async (url, options) => {
+      upstreamUrl = url; upstreamOptions = options;
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "Contained reply." } }],
+        usage: { prompt_tokens: 10, completion_tokens: 5 },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    },
+  }, async (baseUrl) => {
+    const configText = await (await fetch(`${baseUrl}/api/config`)).text();
+    assert.equal(configText.includes("test-apex-token-value"), false);
+    assert.equal(configText.includes("apex.contained.example"), false);
+    const apex = JSON.parse(configText).providers["ferrum-apex"];
+    assert.equal(apex.private, true);
+    assert.equal(apex.locked, false);
+    assert.equal(apex.available, true);
+
+    const chat = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider: "ferrum-apex",
+        model: "ferrum-apex-6.1-4b",
+        messages: [{ role: "user", content: "Hi" }],
+      }),
+    });
+    const result = await chat.json();
+    assert.equal(chat.status, 200);
+    assert.equal(result.text, "Contained reply.");
+    assert.equal(result.tokens, 15);
+    assert.equal(result.usage.tokens, 15);
+    assert.equal(upstreamUrl, "https://apex.contained.example/v1/chat/completions");
+    assert.equal(JSON.parse(upstreamOptions.body).model, "ferrum-apex-6.1-4b");
+    assert.equal(JSON.stringify(result).includes("test-apex-token-value"), false);
+  });
+});
+
+test("owner /apex disable kill switch blocks even a configured endpoint; enable restores locked door", async () => {
+  let providerCalls = 0;
+  await withServer({
+    env: { FERRUM_APEX_ENDPOINT: "https://apex.contained.example/v1", FERRUM_APEX_TOKEN: "test-apex-token-value" },
+    fetchImpl: async () => {
+      providerCalls += 1;
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: "Contained reply." } }],
+        usage: { total_tokens: 3 },
+      }), { status: 200, headers: { "Content-Type": "application/json" } });
+    },
+  }, async (baseUrl) => {
+    const command = async (cmd) => {
+      const res = await fetch(`${baseUrl}/api/apex/command`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command: cmd }),
+      });
+      return { status: res.status, body: await res.json() };
+    };
+    const chat = () => fetch(`${baseUrl}/api/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "ferrum-apex", model: "ferrum-apex-6.1-4b", messages: [{ role: "user", content: "Hi" }] }),
+    });
+
+    assert.equal((await command("status")).body.apex.disabled, false);
+    const disabled = await command("disable");
+    assert.equal(disabled.status, 200);
+    assert.equal(disabled.body.apex.disabled, true);
+    assert.equal(disabled.body.apex.available, false);
+    assert.match(disabled.body.apex.status, /Disabled by owner/);
+
+    const blocked = await chat();
+    assert.equal(blocked.status, 503);
+    assert.match((await blocked.json()).error, /disabled by the owner/);
+    assert.equal(providerCalls, 0, "commands and blocked chat never reach a provider");
+
+    const config = await (await fetch(`${baseUrl}/api/config`)).json();
+    assert.equal(config.providers["ferrum-apex"].disabled, true);
+
+    const enabled = await command("enable");
+    assert.equal(enabled.body.apex.disabled, false);
+    assert.equal(enabled.body.apex.available, true, "door re-opens to configured contained endpoint");
+    assert.equal((await chat()).status, 200);
+    assert.equal(providerCalls, 1);
+
+    assert.equal((await command("bogus")).status, 400);
+  });
+});
+
+test("owner disable persists across restart and enable without endpoint stays locked", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "spark-apex-persist-"));
+  const configPath = path.join(directory, "config.json");
+  let server = createSparkServer({ env: {}, configPath });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  let baseUrl = `http://127.0.0.1:${server.address().port}`;
+  try {
+    await fetch(`${baseUrl}/api/apex/command`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command: "disable" }),
+    });
+    await new Promise((resolve, reject) => server.close((e) => e ? reject(e) : resolve()));
+    server = createSparkServer({ env: {}, configPath });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    baseUrl = `http://127.0.0.1:${server.address().port}`;
+    let apex = (await (await fetch(`${baseUrl}/api/config`)).json()).providers["ferrum-apex"];
+    assert.equal(apex.disabled, true, "kill switch persisted in owner-only config");
+
+    const enabled = await (await fetch(`${baseUrl}/api/apex/command`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ command: "enable" }),
+    })).json();
+    apex = enabled.apex;
+    assert.equal(apex.disabled, false);
+    assert.equal(apex.locked, true, "enable alone does not unlock or make Apex live");
+    assert.equal(apex.available, false);
+
+    const audit = fs.readFileSync(path.join(directory, "apex-audit.log"), "utf8");
+    assert.match(audit, /\/apex disable -> local:disabled/);
+    assert.match(audit, /\/apex enable -> local:locked/);
+    assert.equal(audit.includes("token"), false);
+  } finally {
+    await new Promise((resolve, reject) => server.close((e) => e ? reject(e) : resolve()));
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });

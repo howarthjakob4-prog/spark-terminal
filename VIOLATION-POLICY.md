@@ -81,9 +81,10 @@ evidence in an appeal may be treated as a separate violation.
   usage, or keys you bought elsewhere.
 - The Spark subscription itself connects the same way as on The Spark
   website (https://ferrumfoundry.github.io/the-spark/): regularly $20/month
-  for one Spark or $60/month for three (Onyx, Rune, and Talon), with Black
-  Friday sale prices ($15 / $45) holding until after Christmas and renewing
-  at the regular price after the offer ends. It includes Nova Studios and
+  plus tax for one Spark or $60/month plus tax for three (Onyx, Rune, and
+  Talon), with Black Friday sale prices ($15/month plus tax / $45/month plus
+  tax) holding until after Christmas and renewing at the regular price after
+  the offer ends. It includes Nova Studios and
   Nova Nexus 3, and subscriptions aren't open yet — nobody is charged until
   they are. Where Spark subscription terms apply, they are
   handled under those terms (cancel anytime, refund within 7 days). Those

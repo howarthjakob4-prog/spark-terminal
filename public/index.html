@@ -45,6 +45,11 @@
         </div>
 
         <div class="sidebar-bottom">
+          <section class="apex-card" aria-label="Ferrum Apex 6.1 private model">
+            <div class="card-heading"><span>FERRUM APEX 6.1</span><span id="apex-badge">PRIVATE · LOCKED</span></div>
+            <p id="apex-status">Contained on Ferrum Cloud — unlocks after r12 scoring + Jakob's verdict. Weights never ship.</p>
+          </section>
+
           <section class="judge-card" aria-label="Decision Judge">
             <div class="card-heading"><span>DECISION JUDGE</span><span id="auto-status">AUTO</span></div>
             <p id="decision-status">Add your NVIDIA key in Settings to enable the judge/router. Hard rules still protect you without it.</p>
@@ -63,6 +68,7 @@
               <span>per day</span>
               <button id="save-limit" type="button" aria-label="Save daily limit">↵</button>
             </div>
+            <p id="usage-estimate" class="settings-status"></p>
             <p id="settings-status" class="settings-status">Resets at midnight UTC.</p>
           </section>
 
@@ -155,6 +161,8 @@
                 </div>
               </div>
             </form>
+            <div id="model-info" class="model-info" aria-live="polite"></div>
+            <p class="affiliation-warning" id="affiliation-warning">⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting.</p>
             <p class="disclaimer" id="composer-hint">AI can make mistakes. Check important information.</p>
           </div>
         </section>
@@ -167,6 +175,7 @@
         <button id="close-help" class="icon-button" aria-label="Close setup guide">×</button>
       </div>
       <h2>Your keys, your models.</h2>
+      <p id="apex-settings-note">Ferrum Apex 6.1 · Private is Ferrum's own contained model — locked until r12 scoring + Jakob's verdict. It takes no user key and its weights never ship.</p>
       <p>Keys are stored on this device with restricted file permissions and sent only to the selected provider. They are never returned to the browser.</p>
       <section class="settings-section">
         <h3>Provider keys</h3>
@@ -175,12 +184,30 @@
           <select id="key-provider" aria-label="Provider for API key">
             <option value="openai">OpenAI</option>
             <option value="anthropic">Claude</option>
-            <option value="openrouter">OpenRouter</option>
+            <option value="meta">Meta Muse</option>
+            <option value="xai">xAI Grok</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="openrouter">OpenRouter (also GPT-OSS)</option>
             <option value="nvidia">NVIDIA (Decision judge)</option>
           </select>
           <input id="api-key" type="password" placeholder="Paste API key" autocomplete="new-password" aria-label="API key">
           <button type="submit">Save key</button>
         </form>
+      </section>
+      <section class="settings-section">
+        <h3>Custom Gateway</h3>
+        <p class="dialog-note">Add any OpenAI-compatible gateway: Spark lists the models your key can actually use (for example GPT-6.3, if your gateway grants it) under <strong>Custom Gateway</strong> in the picker. Listing a model does not grant access — your key and account decide. The key stays on this device and is never returned to the browser.</p>
+        <form id="gateway-form" class="gateway-form">
+          <input id="gateway-base-url" type="url" placeholder="https://gateway.example.com/v1" aria-label="Custom gateway base URL" autocomplete="off" spellcheck="false">
+          <input id="gateway-api-key" type="password" placeholder="Gateway API key" aria-label="Custom gateway API key" autocomplete="new-password">
+          <div class="gateway-actions">
+            <button type="submit">Save &amp; discover models</button>
+            <button id="gateway-refresh" class="subtle-button" type="button">Refresh models</button>
+            <button id="gateway-remove" class="subtle-button" type="button">Remove gateway</button>
+          </div>
+        </form>
+        <p id="gateway-status" class="manager-status" role="status"></p>
       </section>
       <section class="settings-section">
         <h3>Models</h3>
@@ -189,6 +216,11 @@
           <select id="model-provider" aria-label="Provider for model">
             <option value="openai">OpenAI</option>
             <option value="anthropic">Claude</option>
+            <option value="meta">Meta Muse</option>
+            <option value="xai">xAI Grok</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="gpt-oss">GPT-OSS</option>
             <option value="openrouter">OpenRouter</option>
             <option value="ollama">Ollama (local)</option>
           </select>
@@ -208,7 +240,9 @@
           <button id="clear-logo" class="subtle-button" type="button">Remove logo</button>
         </form>
       </section>
-      <p class="dialog-note">Spark tokens count the input and output tokens reported by the provider. The daily budget is shared across models and resets at midnight UTC.</p>
+      <p id="settings-usage" class="dialog-note"></p>
+      <p class="dialog-note">Spark tokens meter every provider — OpenAI GPT, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek, GPT-OSS, OpenRouter, Ollama, Custom Gateway, and contained Apex when unlocked. Meta Muse here is Meta's Muse model family via API, not Muse the personal agent — no memory or personality travels with it. Muse Image/Video are media generation models: they need your Meta key and are not wired to chat. Reported usage counts exactly; if a provider reports none, Spark counts a labeled estimate. This is budget metering only, not billing and not an Embers conversion. Spark tokens count the input and output tokens reported by the provider. The daily budget is shared across models and resets at midnight UTC.</p>
+      <p class="dialog-note trademark-note">⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting. Providers are identified by name only — no logos.</p>
       <button id="done-help" class="dialog-done" type="button">Done</button>
     </dialog>
     <script src="/app.js" defer></script>
