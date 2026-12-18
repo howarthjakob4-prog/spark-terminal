@@ -2,6 +2,18 @@
 
 Each entry names the boundary it protects.
 
+## Unreleased — Website published (GitHub Pages)
+
+- Website copy brought current before publishing: all model
+  families (GPT, Claude, Muse, Grok, Gemini, DeepSeek, GPT-OSS),
+  Models & credits section explaining credit prices (Gemini/
+  GPT-OSS +5,000, Grok +20,000, Muse +50,000, others normal),
+  subscription honestly labeled coming / bring-your-own-key today,
+  Apex private/locked, not-affiliated warning prominent.
+- Published from `docs/` (copy of `website/`) via GitHub Pages so
+  everyone can see it. Boundary protected: no hosted-credits-live
+  claim, keys stay the owner's.
+
 ## Unreleased — Provider marks removed, company name badges
 
 - Per Jakob's verdict (2026-12-17), the own-drawn geometric

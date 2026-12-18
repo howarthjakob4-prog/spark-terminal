@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Spark Terminal — What are we building?</title>
-  <meta name="description" content="Spark Terminal is the build workspace connected to The Spark app by Ferrum — a local AI workbench for OpenAI, Claude, OpenRouter, and Ollama. Your workspace, your keys, your rules.">
+  <meta name="description" content="Spark Terminal is the build workspace connected to The Spark app by Ferrum — a local AI workbench for GPT, Claude, Muse, Grok, Gemini, DeepSeek, GPT-OSS, OpenRouter, and Ollama. Your workspace, your keys, your rules.">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -17,6 +17,7 @@
     </a>
     <nav aria-label="Main navigation">
       <a href="#spark">The Spark</a>
+      <a href="#models">Models</a>
       <a href="#features">Features</a>
       <a href="#run">Run it</a>
       <a href="#rules">Rules</a>
@@ -31,17 +32,19 @@
       <h1 id="hero-title">What are we <em>building?</em></h1>
       <p class="hero-copy">
         Spark Terminal is the build workspace connected to The Spark app —
-        Ferrum's home for your Sparks. It is a local AI workbench for OpenAI,
-        Claude, OpenRouter, and Ollama, on your own keys.
+        Ferrum's home for your Sparks. It is a local AI workbench for GPT,
+        Claude, Muse, Grok, Gemini, DeepSeek, GPT-OSS, OpenRouter, and Ollama,
+        on your own keys. Ferrum Apex 6.1 sits private inside, locked until
+        it earns its unlock.
         Your workspace, your keys, your rules.
       </p>
       <div class="hero-actions">
         <a class="button primary" href="#run">How to run it</a>
         <a class="button" href="#features">See features</a>
       </div>
-      <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>GPT-6.3 Astra</span><span>Claude Fable 5.2</span><span>Claude Opus 5.5</span><span>GPT-6.2 Sol</span><span>Claude Sonnet 5.5</span><span>OpenRouter</span><span>Ollama local</span><span>Custom Gateway</span><span>Ferrum Apex 6.1 · Private</span><span>GPT-6.3 Astra</span><span>Claude Fable 5.2</span><span>Claude Opus 5.5</span><span>GPT-6.2 Sol</span><span>Claude Sonnet 5.5</span><span>OpenRouter</span><span>Ollama local</span><span>Custom Gateway</span><span>Ferrum Apex 6.1 · Private</span></div></div>
+      <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>GPT-6.3 Astra</span><span>Claude Fable 5.2</span><span>Claude Opus 5.5</span><span>GPT-6.2 Sol</span><span>Claude Sonnet 5.5</span><span>OpenRouter</span><span>Ollama local</span><span>Custom Gateway</span><span>Grok</span><span>Gemini</span><span>DeepSeek</span><span>Muse</span><span>GPT-OSS</span><span>Ferrum Apex 6.1 · Private</span><span>GPT-6.3 Astra</span><span>Claude Fable 5.2</span><span>Claude Opus 5.5</span><span>GPT-6.2 Sol</span><span>Claude Sonnet 5.5</span><span>OpenRouter</span><span>Ollama local</span><span>Custom Gateway</span><span>Grok</span><span>Gemini</span><span>DeepSeek</span><span>Muse</span><span>GPT-OSS</span><span>Ferrum Apex 6.1 · Private</span></div></div>
       <figure class="preview">
-        <img src="../public/spark-terminal-preview.svg" alt="Spark Terminal workbench preview showing the agent sessions sidebar, the What are we building home screen, token budget, and agent details panel" width="1920" height="1080">
+        <img src="spark-terminal-preview.svg" alt="Spark Terminal workbench preview showing the agent sessions sidebar, the What are we building home screen, token budget, and agent details panel" width="1920" height="1080">
         <figcaption>The Spark Terminal workbench: sessions, Game Studio, models &amp; keys, and your daily token budget.</figcaption>
       </figure>
     </section>
@@ -66,12 +69,32 @@
         </article>
         <article class="card reveal">
           <h3>Spark Terminal: your own keys</h3>
-          <p>The Terminal is the users'-own-keys side of Spark. You connect OpenAI, Claude, or OpenRouter with your own API keys, or run Ollama locally. Provider billing stays between you and your provider.</p>
+          <p>The Terminal is the users'-own-keys side of Spark. You connect GPT, Claude, Muse, Grok, Gemini, DeepSeek, GPT-OSS, or OpenRouter with your own API keys, or run Ollama locally. Your key stays yours: saved owner-only, never shared, never used by Ferrum. Provider billing stays between you and your provider.</p>
         </article>
         <article class="card reveal">
           <h3>API Key Center: next year</h3>
           <p>The API Key Center opens next year as a separate $15/month plan metered in Embers. It is not live yet, and Guest Computer stays off until then. That $15 plan is separate from the Spark subscription above.</p>
         </article>
+      </div>
+    </section>
+
+    <section class="section reveal" id="models" aria-labelledby="models-title">
+      <p class="eyebrow">Models &amp; credits</p>
+      <h2 id="models-title">Why some models cost more credits</h2>
+      <p class="section-copy">
+        Frontier models cost real money every run, so Spark Terminal shows the
+        credit price before you run one — never after. Credits are metering,
+        not billing: today you bring your own key and your provider bills you
+        directly. A Ferrum-hosted credits subscription is coming later, prepaid,
+        so Ferrum never fronts a surprise bill and your key is never touched.
+      </p>
+      <div class="cards">
+        <article class="card reveal"><h3>Muse · +50,000 credits</h3><p>Meta's Muse family, including image and video generation models. The premium lane.</p></article>
+        <article class="card reveal"><h3>Grok · +20,000 credits</h3><p>xAI's Grok models, including Grok Build-class coding help.</p></article>
+        <article class="card reveal"><h3>Gemini &amp; GPT-OSS · +5,000 credits</h3><p>Google Gemini and open-weight GPT-OSS, hosted or local.</p></article>
+        <article class="card reveal"><h3>GPT, Claude, DeepSeek · normal counting</h3><p>OpenAI GPT, Anthropic Claude, and DeepSeek count normally against your budget.</p></article>
+        <article class="card reveal"><h3>Ferrum Apex 6.1 · Private</h3><p>Ferrum's own 4B model. Locked and contained until scoring and a human verdict unlock it. Weights never ship.</p></article>
+        <article class="card reveal"><h3>Subscription: coming</h3><p>Hosted credits are not live yet. Bring your own key today; when the subscription opens, credits are prepaid and prices are shown up front.</p></article>
       </div>
     </section>
 
@@ -81,7 +104,7 @@
       <div class="cards">
         <article class="card reveal">
           <h3>Your keys, your rules</h3>
-          <p>Bring your own keys for OpenAI, Claude, and OpenRouter — or run Ollama locally with no hosted account. Keys stay on your device and are never returned to the browser.</p>
+          <p>Bring your own keys for GPT, Claude, Muse, Grok, Gemini, DeepSeek, GPT-OSS, and OpenRouter — or run Ollama locally with no hosted account. Keys stay on your device and are never returned to the browser.</p>
         </article>
         <article class="card reveal">
           <h3>Daily Spark-token budget</h3>
@@ -128,7 +151,7 @@
 Spark Terminal listening on http://127.0.0.1:4173
 
 $ npm test
-7 tests, all passing</code></pre>
+38 tests, all passing</code></pre>
       </div>
     </section>
 
@@ -144,26 +167,25 @@ $ npm test
         <li>In crisis in the United States, call or text <strong>988</strong>.</li>
       </ul>
       <p class="rules-links">
-        Read the full <a href="../RULES.md">Spark Terminal Rules</a> and the
-        <a href="../VIOLATION-POLICY.md">Violation Policy</a> before using the Terminal.
+        Read the full <a href="https://github.com/howarthjakob4-prog/spark-terminal/blob/main/RULES.md">Spark Terminal Rules</a> and the
+        <a href="https://github.com/howarthjakob4-prog/spark-terminal/blob/main/VIOLATION-POLICY.md">Violation Policy</a> before using the Terminal.
       </p>
     </section>
 
     <section class="section status" id="status" aria-labelledby="status-title">
       <p class="eyebrow">Status</p>
-      <h2 id="status-title">Private and in development</h2>
+      <h2 id="status-title">Public repo, honest status</h2>
       <p>
-        Spark Terminal is currently private and in development, connected to
-        The Spark app. This page does not offer a public download. The prices
+        Spark Terminal's code is public on GitHub, connected to The Spark
+        app. Hosted credits are not live yet — bring your own key. The prices
         above belong to the Spark subscription and the future API Key Center,
         labeled exactly — there is no separate public price for the Terminal
         itself. If that changes, Ferrum will announce it clearly —
         until then, treat any site claiming to sell Spark Terminal as not us.
       </p>
       <p>
-        The code lives in a private GitHub repository:
+        The code lives in a public GitHub repository:
         <a href="https://github.com/howarthjakob4-prog/spark-terminal">github.com/howarthjakob4-prog/spark-terminal</a>
-        (access required).
       </p>
     </section>
   </main>
@@ -172,8 +194,8 @@ $ npm test
     <span class="brand-mark small" aria-hidden="true">✳</span>
     <p>Spark Terminal, connected to The Spark app by Ferrum · Your workspace, your keys, your rules.</p>
     <nav aria-label="Footer navigation">
-      <a href="../RULES.md">Rules</a>
-      <a href="../VIOLATION-POLICY.md">Violation Policy</a>
+      <a href="https://github.com/howarthjakob4-prog/spark-terminal/blob/main/RULES.md">Rules</a>
+      <a href="https://github.com/howarthjakob4-prog/spark-terminal/blob/main/VIOLATION-POLICY.md">Violation Policy</a>
       <a href="#top">Back to top</a>
     </nav>
   </footer>
