@@ -2,6 +2,26 @@
 
 Each entry names the boundary it protects.
 
+## Unreleased — Muse Glimmer 1.5 (local) in the picker
+
+- New picker family **Meta Muse Glimmer (local)**: Meta's 30B
+  open-weights model (Apache 2.0, 1M context) running on the
+  user's own computer via muse-inference
+  (`uv pip install muse-inference`, `muse-inference pull
+  glimmer_1_5`, `muse-inference serve` at 127.0.0.1:8000,
+  OpenAI-compatible; `MUSE_INFERENCE_BASE_URL` overrides).
+  Catalog v6; existing installs gain it once, removals stick.
+- Jakob's pricing rule (2026-12-18): **normal credit counting,
+  no Muse +50,000 surcharge** — it runs free on the user's
+  hardware. Hosted Muse chat/media stay +50,000 per run.
+- Honest labels: no key, listing is not downloaded (pull
+  first), needs a 24/32GB-class GPU. Company badge "Meta",
+  name only; not-affiliated warning unchanged.
+- Boundary protected: listing is not access and not a
+  download; no weights ship with Spark Terminal; Apex
+  private/locked and metering unchanged. Pushed 2026-12-19
+  on Jakob's go; tests 40 pass / 0 fail.
+
 ## Unreleased — Website published (GitHub Pages)
 
 - Website copy brought current before publishing: all model

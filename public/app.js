@@ -66,6 +66,7 @@ function providerLabel(provider, text) {
 }
 
 function surchargeBadge(provider, model) {
+  if (/glimmer/i.test(model || "")) return ""; // local, normal counting — no Muse surcharge
   const amount = provider.creditSurcharge
     || (/^muse-/i.test(model) ? 50000 : /^grok-/i.test(model) ? 20000 : /gpt-oss/i.test(model) ? 5000 : 0);
   return amount ? ` · +${amount.toLocaleString()} credits` : "";
@@ -156,7 +157,7 @@ function updateProvider() {
     info.title = "Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting.";
   }
   const anyHostedProvider = Object.entries(config.providers)
-    .some(([id, item]) => id !== "ollama" && !item.private && item.available);
+    .some(([id, item]) => !item.local && !item.private && item.available);
   setupNotice.hidden = anyHostedProvider;
 }
 
@@ -313,7 +314,7 @@ function renderManager() {
   }
 }
 
-const PROVIDER_ORDER = ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"];
+const PROVIDER_ORDER = ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "meta-glimmer", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"];
 
 function rebuildModelSelect() {
   const previous = modelSelect.dataset.userSelected ? modelSelect.value : "";

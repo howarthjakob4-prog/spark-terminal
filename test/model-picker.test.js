@@ -24,6 +24,7 @@ const MUSE_MODELS = [
 ];
 const MUSE_MEDIA_MODELS = ["muse-image-2.0", "muse-image-1.0", "muse-video-2.0"];
 const DEEPSEEK_MODELS = ["deepseek-flash", "deepseek-v4-pro"];
+const GLIMMER_MODELS = ["meta-models/Muse-Glimmer-1.5-30B"];
 const CLAUDE_MODELS = [
   "claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
   "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5-20251001",
@@ -52,10 +53,10 @@ test("picker catalog lists all GPT and Claude models, grouped, key-gated", async
   await withServer({ env: {} }, async (baseUrl) => {
     const config = await (await fetch(`${baseUrl}/api/config`)).json();
     assert.deepEqual(Object.keys(config.providers),
-      ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"]);
+      ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "meta-glimmer", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"]);
     assert.deepEqual(
       Object.values(config.providers).map((provider) => provider.group),
-      ["Ferrum", "OpenAI GPT", "Claude", "Meta Muse", "Meta Muse Media", "xAI Grok", "Google Gemini", "DeepSeek", "GPT-OSS", "OpenRouter", "Ollama local", "Custom Gateway"],
+      ["Ferrum", "OpenAI GPT", "Claude", "Meta Muse", "Meta Muse Media", "Meta Muse Glimmer (local)", "xAI Grok", "Google Gemini", "DeepSeek", "GPT-OSS", "OpenRouter", "Ollama local", "Custom Gateway"],
     );
     assert.deepEqual(config.providers.meta.models, MUSE_MODELS);
     assert.equal(config.providers.meta.available, false, "no Meta key: Muse key needed");
@@ -66,6 +67,12 @@ test("picker catalog lists all GPT and Claude models, grouped, key-gated", async
     assert.equal(config.providers["meta-media"].media, true);
     assert.equal(config.providers["meta-media"].keySharedWith, "meta");
     assert.match(config.providers["meta-media"].status, /not wired to chat/);
+    assert.deepEqual(config.providers["meta-glimmer"].models, GLIMMER_MODELS);
+    assert.equal(config.providers["meta-glimmer"].local, true, "Glimmer runs on the user's own computer");
+    assert.equal(config.providers["meta-glimmer"].keyRequired, false, "Glimmer needs no key");
+    assert.equal(config.providers["meta-glimmer"].available, true, "local provider, like Ollama");
+    assert.equal(config.providers["meta-glimmer"].creditSurcharge, 0,
+      "Glimmer normal counting, no Muse surcharge (Jakob 2026-12-18)");
     assert.deepEqual(config.providers.xai.models, GROK_MODELS);
     assert.equal(config.providers.xai.available, false, "no xAI key: Grok key needed");
     assert.equal(config.providers.xai.creditSurcharge, 20000);
@@ -391,6 +398,12 @@ test("+5,000 credits surcharge applies once per Gemini/GPT-OSS message, never to
   assert.equal(creditSurchargeFor("meta-media", "muse-image-2.0"), 50000, "media per run");
   assert.equal(creditSurchargeFor("meta-media", "muse-video-2.0"), 50000);
   assert.equal(creditSurchargeFor("gateway", "muse-ember-1.1"), 50000, "Muse via gateway too");
+  assert.equal(creditSurchargeFor("meta-glimmer", "meta-models/Muse-Glimmer-1.5-30B"), 0,
+    "Glimmer normal counting despite Muse in the id");
+  assert.equal(creditSurchargeFor("gateway", "meta-models/Muse-Glimmer-1.5-30B"), 0,
+    "Glimmer via gateway still no surcharge");
+  assert.equal(creditSurchargeFor("meta", "muse-spark-1.3"), 50000, "hosted Muse stays +50,000");
+  assert.equal(creditSurchargeFor("meta-media", "muse-image-2.0"), 50000, "media stays +50,000");
   assert.equal(creditSurchargeFor("deepseek", "deepseek-flash"), 0, "DeepSeek no surcharge");
   assert.equal(creditSurchargeFor("gateway", "deepseek-v4-pro"), 0);
   assert.equal(creditSurchargeFor("ollama", "qwen2.5-coder:7b"), 0);
@@ -754,7 +767,7 @@ test("v4 installs gain DeepSeek once; removals stick", async () => {
 });
 
 test("every family has company badge, description, no logo marks; affiliation warning visible", async () => {
-  const families = ["ferrum-apex", "openai", "anthropic", "meta", "meta-media",
+  const families = ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "meta-glimmer",
     "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"];
   for (const id of families) {
     assert.ok(PROVIDER_INFO[id]?.company, `${id} company`);
@@ -768,6 +781,9 @@ test("every family has company badge, description, no logo marks; affiliation wa
   assert.match(PROVIDER_INFO.xai.description, /\+20,000 credits/);
   assert.match(PROVIDER_INFO.meta.description, /\+50,000 credits/);
   assert.match(PROVIDER_INFO["meta-media"].description, /\+50,000 credits/);
+  assert.match(PROVIDER_INFO["meta-glimmer"].description, /Normal credit counting, no surcharge/);
+  assert.match(PROVIDER_INFO["meta-glimmer"].description, /not downloaded/);
+  assert.equal(PROVIDER_INFO["meta-glimmer"].badge, "Meta");
   assert.match(PROVIDER_INFO.openai.description, /key needed/);
   assert.match(PROVIDER_INFO["ferrum-apex"].description, /locked/);
   await withServer({ env: {} }, async (baseUrl) => {
@@ -788,4 +804,109 @@ test("every family has company badge, description, no logo marks; affiliation wa
     assert.doesNotMatch(appJs, /providerMark/, "no drawn logo marks client-side");
     assert.match(appJs, /provider\.description/, "descriptions rendered client-side");
   });
+});
+
+test("Muse Glimmer routes locally via muse-inference, no key, normal counting", async () => {
+  const calls = [];
+  await withServer({
+    env: {},
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      return jsonResponse({
+        choices: [{ message: { content: "Glimmer reply." } }],
+        usage: { total_tokens: 15 },
+      });
+    },
+  }, async (baseUrl) => {
+    const config = await (await fetch(`${baseUrl}/api/config`)).json();
+    assert.equal(config.providers["meta-glimmer"].available, true);
+    assert.equal(config.providers["meta-glimmer"].keyRequired, false);
+    const chat = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider: "meta-glimmer", model: "meta-models/Muse-Glimmer-1.5-30B",
+        messages: [{ role: "user", content: "Hi" }],
+      }),
+    });
+    const result = await chat.json();
+    assert.equal(chat.status, 200);
+    assert.equal(result.text, "Glimmer reply.");
+    assert.equal(result.usageTokens, 15);
+    assert.equal(result.creditSurcharge, 0, "no Muse surcharge for local Glimmer");
+    assert.equal(result.tokens, 15, "normal counting");
+    assert.equal(result.usage.surchargeCredits, 0);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, "http://127.0.0.1:8000/v1/chat/completions");
+    assert.equal(calls[0].options.headers.Authorization, undefined, "local: no Authorization header");
+    const payload = JSON.parse(calls[0].options.body);
+    assert.equal(payload.model, "meta-models/Muse-Glimmer-1.5-30B");
+    assert.equal(payload.temperature, 0.7);
+    assert.ok(Number.isInteger(payload.max_tokens) && payload.max_tokens > 0);
+    // Local provider takes no key; saving one is refused.
+    const key = await fetch(`${baseUrl}/api/keys`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider: "meta-glimmer", apiKey: "test-separate-secret" }),
+    });
+    assert.equal(key.status, 400);
+  });
+
+  // MUSE_INFERENCE_BASE_URL with a trailing /v1 is not doubled.
+  const calls2 = [];
+  await withServer({
+    env: { MUSE_INFERENCE_BASE_URL: "http://127.0.0.1:9000/v1/" },
+    fetchImpl: async (url, options) => {
+      calls2.push({ url, options });
+      return jsonResponse({ choices: [{ message: { content: "Ok." } }] }); // no usage: labeled estimate
+    },
+  }, async (baseUrl) => {
+    const chat = await fetch(`${baseUrl}/api/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider: "meta-glimmer", model: "meta-models/Muse-Glimmer-1.5-30B",
+        messages: [{ role: "user", content: "Hi" }],
+      }),
+    });
+    const result = await chat.json();
+    assert.equal(chat.status, 200);
+    assert.equal(calls2[0].url, "http://127.0.0.1:9000/v1/chat/completions");
+    assert.equal(result.tokensEstimated, true, "missing usage is a labeled estimate");
+    assert.equal(result.creditSurcharge, 0);
+  });
+});
+
+test("v5 installs gain Muse Glimmer once; removals stick", async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "spark-catalog-v6-"));
+  const configPath = path.join(directory, "config.json");
+  fs.writeFileSync(configPath, JSON.stringify({
+    apiKeys: {}, catalogVersion: 5,
+    models: {
+      openai: GPT_MODELS, anthropic: CLAUDE_MODELS,
+      meta: MUSE_MODELS.filter((model) => model !== "muse-ember-1.0"),
+      "meta-media": MUSE_MEDIA_MODELS,
+      xai: GROK_MODELS, gemini: GEMINI_MODELS, deepseek: DEEPSEEK_MODELS,
+      "gpt-oss": GPT_OSS_MODELS, openrouter: ["openai/gpt-oss-20b:free"],
+      ollama: ["qwen2.5-coder:7b", "gpt-oss:20b", "gpt-oss:120b"], gateway: [],
+    },
+    dailyLimit: 100000, usage: { day: "2000-01-01", requests: 0, tokens: 0 },
+  }), { mode: 0o600 });
+  try {
+    await withServer({ env: {}, configPath, keepDirectory: true }, async (baseUrl) => {
+      const config = await (await fetch(`${baseUrl}/api/config`)).json();
+      assert.deepEqual(config.providers["meta-glimmer"].models, GLIMMER_MODELS,
+        "v5 install gains Glimmer on migration");
+      assert.equal(config.providers.meta.models.includes("muse-ember-1.0"), false,
+        "earlier Muse removal is not resurrected by v6 migration");
+      const remove = await fetch(
+        `${baseUrl}/api/models/meta-glimmer/meta-models%2FMuse-Glimmer-1.5-30B`,
+        { method: "DELETE" });
+      assert.equal(remove.status, 200);
+    });
+    await withServer({ env: {}, configPath, keepDirectory: true }, async (baseUrl) => {
+      const config = await (await fetch(`${baseUrl}/api/config`)).json();
+      assert.deepEqual(config.providers["meta-glimmer"].models, [],
+        "Glimmer removal sticks after migration");
+    });
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });

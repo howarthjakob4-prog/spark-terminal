@@ -134,7 +134,7 @@
           <div class="composer-wrap">
             <div id="setup-notice" class="setup-notice" hidden>
               <span class="notice-dot"></span>
-              No hosted providers connected. Add a key, or use Ollama if it's running locally.
+              No hosted providers connected. Add a key, or use Ollama / Muse Glimmer if running locally.
               <button id="notice-help" type="button">Setup guide</button>
             </div>
             <form id="chat-form" class="composer">
@@ -217,6 +217,7 @@
             <option value="openai">OpenAI</option>
             <option value="anthropic">Claude</option>
             <option value="meta">Meta Muse</option>
+            <option value="meta-glimmer">Meta Muse Glimmer (local)</option>
             <option value="xai">xAI Grok</option>
             <option value="gemini">Google Gemini</option>
             <option value="deepseek">DeepSeek</option>
@@ -241,7 +242,7 @@
         </form>
       </section>
       <p id="settings-usage" class="dialog-note"></p>
-      <p class="dialog-note">Spark tokens meter every provider — OpenAI GPT, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek, GPT-OSS, OpenRouter, Ollama, Custom Gateway, and contained Apex when unlocked. Meta Muse here is Meta's Muse model family via API, not Muse the personal agent — no memory or personality travels with it. Muse Image/Video are media generation models: they need your Meta key and are not wired to chat. Reported usage counts exactly; if a provider reports none, Spark counts a labeled estimate. This is budget metering only, not billing and not an Embers conversion. Spark tokens count the input and output tokens reported by the provider. The daily budget is shared across models and resets at midnight UTC.</p>
+      <p class="dialog-note">Spark tokens meter every provider — OpenAI GPT, Claude, Meta Muse, Muse Glimmer (local), xAI Grok, Google Gemini, DeepSeek, GPT-OSS, OpenRouter, Ollama, Custom Gateway, and contained Apex when unlocked. Meta Muse here is Meta's Muse model family via API, not Muse the personal agent — no memory or personality travels with it. Muse Image/Video are media generation models: they need your Meta key and are not wired to chat. Muse Glimmer 1.5 runs locally on your own GPU via muse-inference — no key, normal counting, no surcharge; listing is not downloaded. Reported usage counts exactly; if a provider reports none, Spark counts a labeled estimate. This is budget metering only, not billing and not an Embers conversion. Spark tokens count the input and output tokens reported by the provider. The daily budget is shared across models and resets at midnight UTC.</p>
       <p class="dialog-note trademark-note">⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting. Providers are identified by name only — no logos.</p>
       <button id="done-help" class="dialog-done" type="button">Done</button>
     </dialog>

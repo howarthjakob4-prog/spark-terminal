@@ -77,8 +77,8 @@ Embers; not live yet, and Guest Computer stays off until then).
 
 - Spark Terminal uses **your own API keys** for hosted providers such as
   OpenAI, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek, and OpenRouter (the GPT-OSS group
-  shares your OpenRouter key; Meta Muse Media shares your Meta key). Ollama can run locally without a hosted key.
-- The model picker lists the GPT, Claude, Meta Muse, Grok, Gemini, DeepSeek, and GPT-OSS catalogs grouped by
+  shares your OpenRouter key; Meta Muse Media shares your Meta key). Ollama and Muse Glimmer (local) can run locally without a hosted key.
+- The model picker lists the GPT, Claude, Meta Muse, Muse Glimmer (local), Grok, Gemini, DeepSeek, and GPT-OSS catalogs grouped by
   provider, but **listing a model does not grant access** — your key
   and account decide what runs. Models without a key stay disabled as
   "key needed". Mythos (vetted only) and GPT-6 Cyber (approved only)
@@ -86,7 +86,7 @@ Embers; not live yet, and Guest Computer stays off until then).
   family via API, not Muse the personal agent — no memory or
   personality travels with it. Muse Image/Video are media
   generation models: they need your Meta key and are not wired to
-  chat; Spark does not fake generation. DeepSeek lists `deepseek-flash` (current Flash id, served by DeepSeek-V4.1-Flash; legacy `deepseek-v4-flash` forwards to it) and `deepseek-v4-pro`, key-needed until your paid DeepSeek key exists, with normal counting — no credit surcharge is set for DeepSeek.
+  chat; Spark does not fake generation. DeepSeek lists `deepseek-flash` (current Flash id, served by DeepSeek-V4.1-Flash; legacy `deepseek-v4-flash` forwards to it) and `deepseek-v4-pro`, key-needed until your paid DeepSeek key exists, with normal counting — no credit surcharge is set for DeepSeek. Muse Glimmer 1.5 is Meta's 30B open-weights model (Apache 2.0) running on your own computer via muse-inference: no key, normal counting with no Muse surcharge, and listing is not downloaded — you pull it first and it needs a 24/32GB-class GPU.
 - **Custom Gateway:** you may add an OpenAI-compatible gateway base
   URL + key in Settings. Spark discovers its models server-side and
   routes chat through it; GPT-6.3 appears only if that gateway key
@@ -145,13 +145,15 @@ Embers; not live yet, and Guest Computer stays off until then).
 - Provider usage is billed separately by that provider under your account and
   plan. A token count reported by a provider may differ from what you expect;
   the provider's own billing records control.
-- Spark tokens meter **every** provider (GPT, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek,
+- Spark tokens meter **every** provider (GPT, Claude, Meta Muse, Muse Glimmer (local), xAI Grok, Google Gemini, DeepSeek,
   GPT-OSS, OpenRouter, Ollama, Custom Gateway, contained Apex when
   unlocked). Jakob's pricing rules: each use of a Gemini or GPT-OSS
   model adds a flat **+5,000 credits**, each xAI Grok use a flat
   **+20,000 credits**, and each Meta Muse run a flat
   **+50,000 credits** on top of normal usage
   counting, shown in the picker badge, on the reply, and in usage.
+  Muse Glimmer (local) is the exception: normal counting, no
+  surcharge, because it runs free on your own hardware.
   Budget/credits only — not billing, no Embers conversion. Reported
   usage counts exactly; when a provider reports none, Spark counts a
   labeled estimate, shown as estimated in the sidebar, Settings, and
@@ -187,7 +189,7 @@ given you clear written permission, and only within that permission.
 
 ## 9. Provider terms still apply
 
-When you connect OpenAI, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek, OpenRouter, Ollama, or any other provider,
+When you connect OpenAI, Claude, Meta Muse, Muse Glimmer, xAI Grok, Google Gemini, DeepSeek, OpenRouter, Ollama, or any other provider,
 that provider's terms and policies also apply to your use. If these rules and
 a provider's terms disagree, follow the stricter one for that use.
 
@@ -202,4 +204,4 @@ Spark Terminal after an update means you accept the updated rules.
 Questions about these rules: contact Ferrum Support. Alex from Ferrum Support
 can explain the rules and draft a reply, but Jakob makes final decisions.
 
-> ⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting. Providers are identified by name only — no logos. Each picker family shows its company, a short description, its credit price (Gemini/GPT-OSS +5,000, Grok +20,000, Muse +50,000 per use; others normal counting), and key-needed honesty — listing a model is not access.
+> ⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting. Providers are identified by name only — no logos. Each picker family shows its company, a short description, its credit price (Gemini/GPT-OSS +5,000, Grok +20,000, Muse +50,000 per use; Muse Glimmer local and others normal counting), and key-needed honesty — listing a model is not access.

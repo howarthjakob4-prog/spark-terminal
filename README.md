@@ -1,6 +1,6 @@
 # Spark Terminal
 
-A local AI workbench with a grouped model picker — Ferrum Apex 6.1 · Private, the full OpenAI GPT and Claude catalogs, Meta Muse (chat + Image/Video media), xAI Grok, Google Gemini, DeepSeek, GPT-OSS, OpenRouter, Ollama, and a Custom Gateway you configure — — plus Ferrum's own **Ferrum Apex 6.1 · Private** model entry (contained and locked, see below) — with a configurable daily Spark-token budget, a game-building studio, an MCP server for game-project tools, and an optional Nemotron Decision judge/router. OpenRouter gives access to hosted open models; Ollama runs models locally without an OpenAI or Claude account.
+A local AI workbench with a grouped model picker — Ferrum Apex 6.1 · Private, the full OpenAI GPT and Claude catalogs, Meta Muse (chat + Image/Video media + Glimmer 1.5 local), xAI Grok, Google Gemini, DeepSeek, GPT-OSS, OpenRouter, Ollama, and a Custom Gateway you configure — — plus Ferrum's own **Ferrum Apex 6.1 · Private** model entry (contained and locked, see below) — with a configurable daily Spark-token budget, a game-building studio, an MCP server for game-project tools, and an optional Nemotron Decision judge/router. OpenRouter gives access to hosted open models; Ollama runs models locally without an OpenAI or Claude account.
 
 ![Spark Terminal workbench preview](public/spark-terminal-preview.svg)
 
@@ -15,6 +15,7 @@ A local AI workbench with a grouped model picker — Ferrum Apex 6.1 · Private,
 | `Anthropic` | Claude Fable 5.2, Opus/Sonnet/Haiku 5.5, Fable 5.1, Opus/Sonnet 5, Haiku 4.5 | Long-form writing, analysis and coding. Your own paid Anthropic key needed. | Normal |
 | `Meta` | Muse Wonder 1.0, Muse Spark 1.3/1.2/1.1, Muse Ember 1.1/1.0 | Meta's Muse model family via API — agentic reasoning and coding. Not Muse the personal agent. Your own Meta key needed. | **+50,000 / run** |
 | `Meta` | Muse Image 2.0/1.0, Muse Video 2.0 | Image/video generation models. Needs your Meta key; not wired to chat — no fake generation. | **+50,000 / run** |
+| `Meta` | Muse Glimmer 1.5 30B (local) | 30B open-weights model (Apache 2.0) running locally via muse-inference on your own GPU. No key; listing is not downloaded — pull it first, needs a 24/32GB-class GPU. | Normal |
 | `xAI` | Grok 4.7, 4.6, 4.5, 4.3, 4.20 reasoning / non-reasoning | Fast reasoning with huge context windows. Your own paid xAI key needed. | **+20,000 / use** |
 | `Google` | Gemini 3.8 Flash, 3.1 Pro, 3.5 Flash, 2.5 Pro, 2.5 Flash | Multimodal models with big context. Your own Google key needed. | **+5,000 / use** |
 | `DeepSeek` | DeepSeek Flash (V4.1), DeepSeek V4 Pro | Open-weight reasoning models — strong coding at low cost. Your own paid DeepSeek key needed. | Normal |
@@ -23,7 +24,7 @@ A local AI workbench with a grouped model picker — Ferrum Apex 6.1 · Private,
 | `Ollama` | Local models (incl. GPT-OSS 20B/120B) | Open models running locally on this computer. No key; listing is not downloaded — pull the model first. | Normal* |
 | `Your gateway` | Discovered from your gateway key | Your own OpenAI-compatible gateway — only models your account grants appear. | Normal* |
 
-\* Family surcharges still apply by model (Gemini/GPT-OSS +5,000, Grok +20,000, Muse +50,000). Credits are Spark's budget metering (Jakob's pricing rules) — not billing and not an Embers conversion; provider usage is billed separately by the provider under your own account.
+\* Family surcharges still apply by model (Gemini/GPT-OSS +5,000, Grok +20,000, Muse +50,000) — except Muse Glimmer, which runs free on your own hardware: normal counting, no surcharge. Credits are Spark's budget metering (Jakob's pricing rules) — not billing and not an Embers conversion; provider usage is billed separately by the provider under your own account.
 
 ## Run locally
 
@@ -42,6 +43,7 @@ Open [http://127.0.0.1:4173](http://127.0.0.1:4173), open Settings, and add a ke
 - **Meta Muse:** Add your own Meta Model API key in Settings (or set `META_API_KEY`; Meta's docs name is `MODEL_API_KEY`, also accepted). Chat (`muse-wonder-1.0`, `muse-spark-1.3/1.2/1.1`, `muse-ember-1.1/1.0`) routes server-side through Meta's OpenAI-compatible endpoint (`https://api.meta.ai/v1/chat/completions`). This is Meta's Muse **model family via API**, not Muse the personal agent — no memory or personality travels with it. **Muse Image/Video** (`muse-image-2.0/1.0`, `muse-video-2.0`) are listed under **Meta Muse Media** as media generation: they need your Meta key and are **not wired to chat** (separate Meta image/video endpoints); Spark does not fake generation. Each Muse run adds **+50,000 credits** (Jakob's pricing rule, picker badge "+50,000 credits"; media entries badge the same per run). Listing does not grant access.
 - **DeepSeek:** Add your own paid DeepSeek API key in Settings (or set `DEEPSEEK_API_KEY`). Chat routes server-side through DeepSeek's OpenAI-compatible endpoint (`https://api.deepseek.com/chat/completions`). The current Flash id is `deepseek-flash` (served by DeepSeek-V4.1-Flash; the legacy `deepseek-v4-flash` name is accepted but retired/forwarded to the same model, so it is not listed twice), with sibling `deepseek-v4-pro`. Listing does not grant access — your key/account decides. No credit surcharge is set for DeepSeek: normal counting.
 - **Google Gemini:** Add your own Gemini API key in Settings (or set `GEMINI_API_KEY` / `GOOGLE_API_KEY`). Chat routes server-side through Google's OpenAI-compatible endpoint. Gemini 3.1 Pro's exact id is `gemini-3.1-pro-preview`; the `gemini-2.5-pro` / `gemini-2.5-flash` ids are deprecated and Google routes them to newer models (billed at the target model's rates) from 2026-12-01.
+- **Meta Muse Glimmer (local):** Meta's 30B open-weights model (Apache 2.0, 1M context) running on **your own computer** — no key, no provider bill. Install Meta's local engine (`uv pip install muse-inference`), pull the model (`muse-inference pull glimmer_1_5`), start it (`muse-inference serve`, OpenAI-compatible at `http://127.0.0.1:8000`), then select **Meta Muse Glimmer (local)** in Spark. Listing is not downloaded — pull it first, and it needs a 24/32GB-class GPU (4-bit variants). Normal credit counting: no Muse +50,000 surcharge, because it runs free on your hardware (Jakob's rule, 2026-12-18).
 - **Ollama:** Install Ollama, start its local server, and pull a model (for example, `ollama pull qwen2.5-coder:7b`). Select **Ollama (local)** in Spark; no API key or cloud account is needed. By default Spark connects to `http://127.0.0.1:11434`.
 
 Optional environment settings:
@@ -59,15 +61,16 @@ Optional environment settings:
 - `FERRUM_APEX_KILLSWITCH_URL`: optional central global kill-switch service URL (see `apex-killswitch/`); checked server-side before every Apex chat
 - `FERRUM_APEX_OWNER_TOKEN`: **Jakob's terminal only** — lets his `/apex disable`/`enable` flip the global switch for everyone; server-side only, never in the repo, chat, browser, or logs
 - `OLLAMA_BASE_URL`: Ollama server URL (default `http://127.0.0.1:11434`)
+- `MUSE_INFERENCE_BASE_URL`: muse-inference server URL for Muse Glimmer (default `http://127.0.0.1:8000`; a trailing `/v1` also works)
 - `PORT`: local server port (default `4173`)
 - `HOST`: server bind address (default `127.0.0.1`)
 
-Spark tokens meter usage from **every** provider — GPT, Claude, Meta Muse, xAI Grok, Google Gemini, DeepSeek, GPT-OSS, OpenRouter, Ollama, Custom Gateway, and contained Apex when unlocked — against one shared daily budget that resets at midnight UTC; the server caps generated output against the remaining budget. Provider-reported usage counts exactly. If a provider reports no usage, Spark counts a clearly labeled **estimate** (shown in the sidebar, Settings, and on the reply) instead of metering zero. Jakob's pricing rules: each use of a **Gemini or GPT-OSS model adds a flat +5,000 credits** and each **xAI Grok use adds a flat +20,000 credits** and each **Meta Muse run adds a flat +50,000 credits** on top of normal usage counting (picker badge "+5,000 credits"; the reply and usage lines show the surcharge, and it counts against the daily budget). This is budget/credits metering only: it is not billing, not a price, and not an Embers conversion. Provider API usage is billed separately by the provider according to your account plan, and no provider price is promised here. Add/remove models in Settings using the model IDs supported by your provider. You can also set a workspace name and upload a local logo; branding is saved in this browser.
+Spark tokens meter usage from **every** provider — GPT, Claude, Meta Muse, Muse Glimmer (local), xAI Grok, Google Gemini, DeepSeek, GPT-OSS, OpenRouter, Ollama, Custom Gateway, and contained Apex when unlocked — against one shared daily budget that resets at midnight UTC; the server caps generated output against the remaining budget. Provider-reported usage counts exactly. If a provider reports no usage, Spark counts a clearly labeled **estimate** (shown in the sidebar, Settings, and on the reply) instead of metering zero. Jakob's pricing rules: each use of a **Gemini or GPT-OSS model adds a flat +5,000 credits** and each **xAI Grok use adds a flat +20,000 credits** and each **Meta Muse run adds a flat +50,000 credits** on top of normal usage counting (Muse Glimmer local is the exception: normal counting, no surcharge) (picker badge "+5,000 credits"; the reply and usage lines show the surcharge, and it counts against the daily budget). This is budget/credits metering only: it is not billing, not a price, and not an Embers conversion. Provider API usage is billed separately by the provider according to your account plan, and no provider price is promised here. Add/remove models in Settings using the model IDs supported by your provider. You can also set a workspace name and upload a local logo; branding is saved in this browser.
 
 Conversation history stays in the current browser tab and is sent only to the selected provider when you submit a message. **Game Studio** can generate or fix a small standalone HTML game and preview it in a sandboxed iframe. The preview cannot access your API keys or make network requests.
 
 
-## Model picker: GPT, Claude, Meta Muse, Grok, Gemini, DeepSeek, GPT-OSS, and Custom Gateway
+## Model picker: GPT, Claude, Meta Muse, Muse Glimmer (local), Grok, Gemini, DeepSeek, GPT-OSS, and Custom Gateway
 
 The picker is grouped like a coding-agent model menu: **Ferrum**
 (Apex private/locked), **OpenAI GPT** (`gpt-6.3-astra` down through
@@ -78,7 +81,10 @@ Haiku 4.5), **Meta Muse** (`muse-wonder-1.0`, `muse-spark-1.3`,
 `muse-ember-1.0` — Meta's model family via API, not the personal
 agent), **Meta Muse Media** (`muse-image-2.0`, `muse-image-1.0`,
 `muse-video-2.0` — media generation, needs your Meta key, not
-wired to chat), **xAI Grok** (`grok-4.7`, `grok-4.6`, `grok-4.5`,
+wired to chat), **Meta Muse Glimmer (local)**
+(`meta-models/Muse-Glimmer-1.5-30B` — 30B open weights, Apache
+2.0, via muse-inference on your own GPU; no key, normal
+counting, listing is not downloaded), **xAI Grok** (`grok-4.7`, `grok-4.6`, `grok-4.5`,
 `grok-4.3`, `grok-4.20-0309-reasoning`,
 `grok-4.20-0309-non-reasoning`; the multi-agent 4.20 variant is
 Responses-API only, so it is not a chat entry), **Google Gemini** (`gemini-3.8-flash`,
@@ -91,7 +97,8 @@ Gateway**. Gemini and GPT-OSS models carry a **+5,000 credits**
 badge, xAI Grok models a **+20,000 credits** badge, and Meta
 Muse models (chat and media) a **+50,000 credits** badge: each use
 adds that flat surcharge on top of normal usage counting (Jakob's
-pricing rules; budget/credits only, not billing).
+pricing rules; budget/credits only, not billing). Muse Glimmer
+(local) carries no badge: normal counting, no surcharge.
 Models show "key needed" and stay disabled until you add that
 provider's key in Settings. **Listing a model does not grant access**
 — your own key and account decide what actually runs, and provider

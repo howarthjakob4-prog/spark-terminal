@@ -49,6 +49,19 @@ const PROVIDERS = {
     media: true,
     sharedKeyWith: "meta",
   },
+  "meta-glimmer": {
+    label: "Meta Muse Glimmer (local)",
+    group: "Meta Muse Glimmer (local)",
+    // Muse Glimmer 1.5: Meta's 30B open-weights model (Apache 2.0)
+    // running on the USER'S OWN computer via muse-inference
+    // (OpenAI-compatible local server, default 127.0.0.1:8000).
+    // No key, no provider bill. Listing != downloaded: the user
+    // pulls it first (muse-inference pull glimmer_1_5) and needs
+    // a 24/32GB-class GPU. Jakob's pricing rule (2026-12-18):
+    // normal credit counting, explicitly NO Muse +50,000
+    // surcharge, because it runs free on the user's hardware.
+    local: true,
+  },
   xai: {
     label: "xAI Grok",
     group: "xAI Grok",
@@ -119,6 +132,8 @@ const PROVIDER_INFO = {
     description: "Meta's Muse model family via API (Wonder/Spark/Ember) — agentic reasoning and coding. Not Muse the personal agent. +50,000 credits per run; your own Meta key needed." },
   "meta-media": { company: "Meta", color: "#7b61ff", badge: "Meta",
     description: "Meta Muse Image/Video generation models. +50,000 credits per run; needs your Meta key and is not wired to chat — no fake generation." },
+  "meta-glimmer": { company: "Meta", color: "#00a2ff", badge: "Meta",
+    description: "Meta Muse Glimmer 1.5 — 30B open-weights model (Apache 2.0) running locally via muse-inference on your own GPU. Normal credit counting, no surcharge and no key; listing is not downloaded — pull it first, needs a 24/32GB-class GPU." },
   xai: { company: "xAI", color: "#e7e9ea", badge: "xAI",
     description: "xAI's Grok family — fast reasoning with huge context windows. +20,000 credits per use; your own paid xAI key needed." },
   gemini: { company: "Google", color: "#4796e3", badge: "Google",
@@ -139,11 +154,16 @@ const GATEWAY_PROVIDER = "gateway";
 // costs a flat +5,000 credits, each xAI Grok use a flat
 // +20,000 credits, and each Meta Muse run a flat +50,000
 // credits, on top of normal Spark-token usage counting.
+// Exception (Jakob, 2026-12-18): Muse Glimmer runs free on the
+// user's own hardware, so it is normal counting with NO Muse
+// surcharge — checked before the muse- model pattern below.
 // Budget/credits only — not billing, no Embers conversion invented.
 const MODEL_CREDIT_SURCHARGE = 5000;
 const GROK_CREDIT_SURCHARGE = 20000;
 const MUSE_CREDIT_SURCHARGE = 50000;
 function creditSurchargeFor(provider, model) {
+  if (provider === "meta-glimmer") return 0;
+  if (typeof model === "string" && /glimmer/i.test(model)) return 0;
   if (provider === "meta" || provider === "meta-media") return MUSE_CREDIT_SURCHARGE;
   if (typeof model === "string" && /^muse-/i.test(model)) return MUSE_CREDIT_SURCHARGE;
   if (provider === "xai") return GROK_CREDIT_SURCHARGE;
@@ -198,7 +218,7 @@ function apexEndpoint(env = process.env) {
 // ids are deprecated and Google routes them to newer models
 // (2.5-pro -> 3.8-flash, 2.5-flash -> 3.5-flash-lite) from
 // 2026-12-01, billed at the target model's rates.
-const CATALOG_VERSION = 5;
+const CATALOG_VERSION = 6;
 // Models added in catalog v2. Existing v1 installs gain only these
 // on migration, so earlier user removals keep sticking.
 // Grok ids verified Dec 2026 (xAI models page via Dec 13-15 checks):
@@ -210,11 +230,17 @@ const CATALOG_VERSION = 5;
 // via POST https://api.meta.ai/v1/chat/completions; media
 // muse-image-2.0/1.0 (/v1/images/*) and muse-video-2.0 (/v1/videos,
 // async job) — listed, not wired to chat.
+// Muse Glimmer 1.5 verified Dec 2026 (Meta dev docs, Dec 18):
+// dense 30B open-weights, Apache 2.0, 1,048,576 context;
+// muse-inference serve is OpenAI-compatible at 127.0.0.1:8000.
 // DeepSeek ids verified Dec 2026 (api-docs.deepseek.com): the
 // current Flash id is deepseek-flash, served by
 // DeepSeek-V4.1-Flash; the legacy deepseek-v4-flash name is
 // still accepted but retired/forwarded to the same Flash model,
 // so it is not listed twice. Sibling: deepseek-v4-pro.
+const CATALOG_V6_ADDITIONS = {
+  "meta-glimmer": ["meta-models/Muse-Glimmer-1.5-30B"],
+};
 const CATALOG_V5_ADDITIONS = {
   deepseek: ["deepseek-flash", "deepseek-v4-pro"],
 };
@@ -275,6 +301,7 @@ const DEFAULT_MODELS = {
   ],
   meta: [...CATALOG_V4_ADDITIONS.meta],
   "meta-media": [...CATALOG_V4_ADDITIONS["meta-media"]],
+  "meta-glimmer": [...CATALOG_V6_ADDITIONS["meta-glimmer"]],
   xai: [...CATALOG_V3_ADDITIONS.xai],
   gemini: [...CATALOG_V2_ADDITIONS.gemini],
   deepseek: [...CATALOG_V5_ADDITIONS.deepseek],
@@ -476,6 +503,13 @@ async function callProvider(provider, model, messages, apiKey, maxOutputTokens, 
     endpoint = gatewayUrl(gatewayBase, "chat/completions");
     headers.Authorization = `Bearer ${apiKey}`;
     payload = { model, messages, temperature: 0.7, max_tokens: maxOutputTokens };
+  } else if (provider === "meta-glimmer") {
+    // muse-inference on the user's own computer: OpenAI-compatible,
+    // no key, so NO Authorization header is sent. Base URL may be
+    // given with or without a trailing /v1 (like gatewayUrl).
+    const baseUrl = (env.MUSE_INFERENCE_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+    endpoint = gatewayUrl(baseUrl, "chat/completions");
+    payload = { model, messages, temperature: 0.7, max_tokens: maxOutputTokens };
   } else if (provider === "ollama") {
     const baseUrl = (env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/+$/, "");
     endpoint = `${baseUrl}/api/chat`;
@@ -588,9 +622,10 @@ function createSparkServer({
           ? Math.min(savedUsage.surchargeCredits, tokensUsed) : 0;
       }
       // Catalog migration: pre-v1 installs gain the full catalog
-      // once; v1 installs gain v2+v3+v4+v5 additions, v2 installs
-      // gain v3+v4+v5, v3 installs gain v4+v5, v4 installs gain
-      // only v5 (DeepSeek), keeping custom models and earlier
+      // once; v1 installs gain v2+v3+v4+v5+v6 additions, v2
+      // installs gain v3+v4+v5+v6, v3 installs gain v4+v5+v6, v4
+      // installs gain v5+v6, v5 installs gain only v6 (Muse
+      // Glimmer local), keeping custom models and earlier
       // removals. After migration, user removals stick.
       const savedCatalogVersion = Number(loaded.catalogVersion) || 0;
       const migrateCatalog = savedCatalogVersion < 1;
@@ -610,6 +645,11 @@ function createSparkServer({
       }
       if (savedCatalogVersion >= 1 && savedCatalogVersion < 5) {
         for (const [p, m] of Object.entries(CATALOG_V5_ADDITIONS)) {
+          catalogAdditions[p] = [...(catalogAdditions[p] || []), ...m];
+        }
+      }
+      if (savedCatalogVersion >= 1 && savedCatalogVersion < 6) {
+        for (const [p, m] of Object.entries(CATALOG_V6_ADDITIONS)) {
           catalogAdditions[p] = [...(catalogAdditions[p] || []), ...m];
         }
       }
