@@ -910,3 +910,37 @@ test("v5 installs gain Muse Glimmer once; removals stick", async () => {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("static/Android fallback picker lists every provider and model, not only OpenAI", () => {
+  // Regression (2026-12-19): on the static website / Android shell there
+  // is no /api/config, so the picker kept only the placeholder option
+  // (OpenAI gpt-4o-mini) and every other family looked missing.
+  const root = path.join(__dirname, "..");
+  const appJs = fs.readFileSync(path.join(root, "public", "app.js"), "utf8");
+  const indexHtml = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
+  assert.match(appJs, /FALLBACK_CONFIG/, "frontend carries a full catalog fallback");
+  assert.match(appJs, /renderFallbackConfig\(\);\s*\nloadConfig\(\);/,
+    "fallback renders before the live config fetch resolves");
+  assert.doesNotMatch(indexHtml, /<option value="openai::gpt-4o-mini">/,
+    "placeholder is not a lone OpenAI option");
+  for (const [providerId, models] of Object.entries(DEFAULT_MODELS)) {
+    assert.ok(appJs.includes(`"${providerId}"`) || appJs.includes(`${providerId}:`),
+      `fallback lists provider ${providerId}`);
+    for (const model of models) {
+      assert.ok(appJs.includes(`"${model}"`),
+        `fallback lists ${providerId} model ${model}`);
+    }
+  }
+  for (const group of ["Ferrum", "OpenAI GPT", "Claude", "Meta Muse", "Meta Muse Media",
+    "Meta Muse Glimmer (local)", "xAI Grok", "Google Gemini", "DeepSeek", "GPT-OSS",
+    "OpenRouter", "Ollama local", "Custom Gateway"]) {
+    assert.ok(appJs.includes(`group: "${group}"`), `fallback group ${group}`);
+  }
+  // The three shipped copies of the UI must carry the same picker.
+  for (const copy of ["docs", "website"]) {
+    assert.equal(fs.readFileSync(path.join(root, copy, "app.js"), "utf8"), appJs,
+      `${copy}/app.js in sync with public/app.js`);
+    assert.equal(fs.readFileSync(path.join(root, copy, "index.html"), "utf8"), indexHtml,
+      `${copy}/index.html in sync with public/index.html`);
+  }
+});

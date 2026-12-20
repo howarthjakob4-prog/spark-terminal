@@ -142,7 +142,8 @@ function updateProvider() {
       ? (provider.available ? "Custom Gateway" : provider.configured ? "Gateway · no models" : "Gateway · key needed")
       : provider.media ? "Media · not wired to chat"
       : provider.local ? "Local" : provider.available ? provider.label : "Key needed";
-  providerStatus.classList.toggle("offline", !provider.available);
+  if (config.offline) providerStatus.textContent += " · offline catalog";
+  providerStatus.classList.toggle("offline", !provider.available || Boolean(config.offline));
   const info = document.querySelector("#model-info");
   if (info) {
     const credit = surchargeBadge(provider, model).replace(/^ · /, "");
@@ -315,6 +316,118 @@ function renderManager() {
 }
 
 const PROVIDER_ORDER = ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "meta-glimmer", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"];
+
+// Full catalog fallback for the static website / Android shell, where
+// there is no local Spark server answering /api/config. Without this,
+// the picker kept only the one placeholder <option> in index.html and
+// looked like OpenAI was the only provider. This mirrors the server's
+// DEFAULT_MODELS (guarded by test/model-picker.test.js): every family
+// is listed, hosted models stay "key needed" and disabled until the
+// real server config replaces this fallback, Apex stays locked, and
+// listing a model never grants access — the user's key decides.
+function fallbackProvider({ label, group, company, badge = company, color, description, models,
+  available = false, local = false, isPrivate = false, locked = false, media = false,
+  gateway = false, keySharedWith, creditSurcharge = 0 }) {
+  return {
+    label, group, company, description, models: [...models],
+    badge: { label: badge, color },
+    available, local, private: isPrivate, contained: isPrivate, locked,
+    media, gateway, configured: false, baseUrl: "",
+    ...(keySharedWith ? { keySharedWith } : {}),
+    creditSurcharge, keyRequired: !local && !isPrivate, keyStored: false,
+  };
+}
+const FALLBACK_CONFIG = {
+  offline: true,
+  usage: { tokens: 0, limit: 100000, estimatedTokens: 0, surchargeCredits: 0 },
+  decision: null,
+  providers: {
+    "ferrum-apex": fallbackProvider({
+      label: "Ferrum Apex 6.1 · Private", group: "Ferrum", company: "Ferrum", color: "#d4a017",
+      description: "Ferrum's own contained model — private and locked until r12 scoring + Jakob's verdict. Weights never ship; no user key.",
+      models: ["ferrum-apex-6.1-4b"], isPrivate: true, locked: true,
+    }),
+    openai: fallbackProvider({
+      label: "OpenAI", group: "OpenAI GPT", company: "OpenAI", color: "#10a37f",
+      description: "OpenAI's GPT family — frontier reasoning, coding and agents (Astra/Sol/Terra/Luna). Normal credit counting; your own paid OpenAI key needed — listing is not access.",
+      models: ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6.1-terra",
+        "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-4o-mini"],
+    }),
+    anthropic: fallbackProvider({
+      label: "Claude", group: "Claude", company: "Anthropic", color: "#d97757",
+      description: "Anthropic's Claude family — long-form writing, analysis and coding (Fable/Opus/Sonnet/Haiku). Normal credit counting; your own paid Anthropic key needed.",
+      models: ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
+        "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5-20251001"],
+    }),
+    meta: fallbackProvider({
+      label: "Meta Muse", group: "Meta Muse", company: "Meta", color: "#0082fb",
+      description: "Meta's Muse model family via API (Wonder/Spark/Ember) — agentic reasoning and coding. Not Muse the personal agent. +50,000 credits per run; your own Meta key needed.",
+      models: ["muse-wonder-1.0", "muse-spark-1.3", "muse-spark-1.2", "muse-spark-1.1",
+        "muse-ember-1.1", "muse-ember-1.0"],
+      creditSurcharge: 50000,
+    }),
+    "meta-media": fallbackProvider({
+      label: "Meta Muse Media", group: "Meta Muse Media", company: "Meta", color: "#7b61ff",
+      description: "Meta Muse Image/Video generation models. +50,000 credits per run; needs your Meta key and is not wired to chat — no fake generation.",
+      models: ["muse-image-2.0", "muse-image-1.0", "muse-video-2.0"],
+      media: true, keySharedWith: "meta", creditSurcharge: 50000,
+    }),
+    "meta-glimmer": fallbackProvider({
+      label: "Meta Muse Glimmer (local)", group: "Meta Muse Glimmer (local)", company: "Meta", color: "#00a2ff",
+      description: "Meta Muse Glimmer 1.5 — 30B open-weights model (Apache 2.0) running locally via muse-inference on your own GPU. Normal credit counting, no surcharge and no key; listing is not downloaded — pull it first, needs a 24/32GB-class GPU.",
+      models: ["meta-models/Muse-Glimmer-1.5-30B"], local: true, available: true,
+    }),
+    xai: fallbackProvider({
+      label: "xAI Grok", group: "xAI Grok", company: "xAI", color: "#e7e9ea",
+      description: "xAI's Grok family — fast reasoning with huge context windows. +20,000 credits per use; your own paid xAI key needed.",
+      models: ["grok-4.7", "grok-4.6", "grok-4.5", "grok-4.3",
+        "grok-4.20-0309-reasoning", "grok-4.20-0309-non-reasoning"],
+      creditSurcharge: 20000,
+    }),
+    gemini: fallbackProvider({
+      label: "Google Gemini", group: "Google Gemini", company: "Google", color: "#4796e3",
+      description: "Google's Gemini family — multimodal models with big context (Flash/Pro). +5,000 credits per use; your own Google key needed.",
+      models: ["gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-3.5-flash",
+        "gemini-2.5-pro", "gemini-2.5-flash"],
+      creditSurcharge: 5000,
+    }),
+    deepseek: fallbackProvider({
+      label: "DeepSeek", group: "DeepSeek", company: "DeepSeek", color: "#4d6bfe",
+      description: "DeepSeek's open-weight reasoning models (V4 Flash/Pro) — strong coding at low cost. Normal credit counting; your own paid DeepSeek key needed.",
+      models: ["deepseek-flash", "deepseek-v4-pro"],
+    }),
+    "gpt-oss": fallbackProvider({
+      label: "GPT-OSS", group: "GPT-OSS", company: "OpenAI (open weights)", badge: "OpenAI", color: "#74aa9c",
+      description: "OpenAI's open-weight GPT-OSS models (120B/20B), hosted via your OpenRouter key or local under Ollama. +5,000 credits per use; key needed for the hosted route.",
+      models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b"],
+      keySharedWith: "openrouter", creditSurcharge: 5000,
+    }),
+    openrouter: fallbackProvider({
+      label: "OpenRouter", group: "OpenRouter", company: "OpenRouter", color: "#8b5cf6",
+      description: "OpenRouter — one key routing to many hosted open models. Normal credit counting (GPT-OSS/Grok/Muse surcharges still apply by model); your own OpenRouter key needed.",
+      models: ["openai/gpt-oss-20b:free"],
+    }),
+    ollama: fallbackProvider({
+      label: "Ollama (local)", group: "Ollama local", company: "Ollama", color: "#c9d1d9",
+      description: "Ollama — open models running locally on this computer. No key or cloud account; listing is not downloaded — pull the model first.",
+      models: ["qwen2.5-coder:7b", "gpt-oss:20b", "gpt-oss:120b"], local: true, available: true,
+    }),
+    gateway: fallbackProvider({
+      label: "Custom Gateway", group: "Custom Gateway", company: "Your gateway", color: "#38bdf8",
+      description: "Your own OpenAI-compatible gateway — models are discovered from your key, so only models your account grants appear. Your gateway key decides access.",
+      models: [], gateway: true,
+    }),
+  },
+};
+
+function renderFallbackConfig() {
+  config = FALLBACK_CONFIG;
+  rebuildModelSelect();
+  renderUsage(config.usage);
+  renderManager();
+  renderApex();
+  updateProvider();
+}
 
 function rebuildModelSelect() {
   const previous = modelSelect.dataset.userSelected ? modelSelect.value : "";
@@ -571,8 +684,10 @@ async function loadConfig() {
     renderDecision(config.decision);
     updateProvider();
   } catch {
-    providerStatus.textContent = "Offline";
-    providerStatus.classList.add("offline");
+    // Static website / Android shell: no /api/config to answer.
+    // Keep the full fallback catalog in the picker (all providers,
+    // key-gated) instead of collapsing to a single OpenAI option.
+    renderFallbackConfig();
     setupNotice.hidden = false;
   }
 }
@@ -857,6 +972,9 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
+// Show every provider/model immediately; the live server config
+// (keys, custom models, gateway discovery) replaces this on load.
+renderFallbackConfig();
 loadConfig();
 loadBranding();
 
