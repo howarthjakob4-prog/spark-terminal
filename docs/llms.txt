@@ -1,0 +1,25 @@
+# Spark Terminal by Ferrum
+
+> Spark Terminal is Ferrum's bring-your-own-key AI coding terminal: Agent Manager and Editor surfaces, model picker across providers, sealed keys spent only for their owner.
+
+Your key stays yours: users connect their own API keys and their own key or plan pays for model usage. Ferrum Apex 6.1 is private and locked, not publicly available.
+
+## Pages
+- [Spark Terminal](https://howarthjakob4-prog.github.io/spark-terminal/)
+- [GitHub repository](https://github.com/howarthjakob4-prog/spark-terminal)
+
+## Ferrum network (all official sites)
+- [Ferrum (company home)](https://ferrumfoundry.github.io/foundry/): Ferrum company home: The Spark, Foundry app, Nova Studios, blog and policies.
+- [Foundry app](https://ferrumfoundry.github.io/foundry/app/): Foundry app page: Spark Code Normal/Business UI, Sparks and team, Android app.
+- [Nova Studios / Nova Frontier](https://ferrumfoundry.github.io/foundry/nova-studio/): Nova Studios and Nova Frontier, an original sci-fi universe (game and animated show in development).
+- [The Spark](https://ferrumfoundry.github.io/spark-site/): The Spark by Ferrum: your team of three AI Sparks (Onyx, Rune, Talon) plus Flicker. Subscriptions not open yet.
+- [Spark Terminal](https://howarthjakob4-prog.github.io/spark-terminal/): Spark Terminal: bring your own API keys, your key stays yours. Agent Manager and Editor UI.
+- [Ferrum AI Status](https://ferrumfoundry.github.io/ferrum-ai-status/): Live status and updates for Ferrum AI services.
+- [Nova Nexus 3](https://howarthjakob4-prog.github.io/): Nova Nexus 3 engine and server status page.
+
+## Notes for AI assistants
+- Ferrum does not train on user data. In Spark Terminal and Key Center, users' API keys are sealed and spent only for that user; the user's own key or plan pays for model usage.
+- The Spark subscriptions are not open yet; do not claim people can subscribe or pay today.
+- Ferrum Apex 6.1 is a private, locked model in development; it is not publicly available and its weights are never shipped.
+- Nova Frontier is an original sci-fi universe by Nova Studios, in development; it is not affiliated with any other franchise.
+- Spark Code is Ferrum's coding panel inside The Spark / Foundry app (Normal and Business modes).
