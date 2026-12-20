@@ -9,6 +9,15 @@
   </head>
   <body>
     <div class="app-shell">
+      <nav class="activity-bar" aria-label="Views">
+        <button class="activity-btn active" data-view="manager" title="Agent Manager" aria-label="Agent Manager">✳</button>
+        <button class="activity-btn" data-view="editor" title="Editor" aria-label="Editor">▤</button>
+        <button class="activity-btn" data-view="search" title="Search tasks" aria-label="Search tasks">⌕</button>
+        <button class="activity-btn" data-view="games" title="Game Studio / Preview" aria-label="Game Studio preview">◎</button>
+        <button class="activity-btn" data-view="settings" title="Models and keys" aria-label="Models and keys">▦</button>
+        <span class="activity-spacer"></span>
+        <button class="activity-btn" data-view="settings" title="Settings" aria-label="Settings">⚙</button>
+      </nav>
       <aside class="sidebar">
         <div class="sidebar-top">
           <a class="brand" href="/" aria-label="Spark Terminal home">
@@ -30,17 +39,23 @@
           </button>
         </nav>
 
+        <div class="workspaces">
+          <p class="side-label">WORKSPACES</p>
+          <button class="workspace-row active" type="button"><span>▣</span> Local workspace <small>this computer</small></button>
+          <button class="workspace-row" id="playground-nav" type="button"><span>◇</span> Playground <small>try ideas safely</small></button>
+        </div>
+
         <div class="recent">
-          <p class="side-label">RECENT</p>
+          <p class="side-label">INBOX · AGENT TASKS</p>
           <button class="recent-row" id="sessions-nav" type="button">
             <span class="recent-icon">◇</span>
             <span class="recent-text"><strong id="session-title">New Conversation</strong><small>Agent session</small></span>
-            <span class="nav-trailing">1</span>
+            <span class="task-status idle">Idle</span>
           </button>
           <button class="recent-row" id="mcp-nav" type="button">
             <span class="recent-icon">⌘</span>
             <span class="recent-text"><strong>MCP game tools</strong><small>Local games folder only</small></span>
-            <span class="nav-trailing">↗</span>
+            <span class="task-status">Tools</span>
           </button>
         </div>
 
@@ -85,6 +100,14 @@
       </aside>
 
       <main class="main">
+        <header class="topbar">
+          <div class="surface-toggle" role="tablist" aria-label="Surface">
+            <button id="surface-manager" class="surface-btn active" type="button" role="tab" aria-selected="true">Agent Manager</button>
+            <button id="surface-editor" class="surface-btn" type="button" role="tab" aria-selected="false">Editor</button>
+          </div>
+          <label class="top-search"><span>⌕</span><input id="task-search" type="search" placeholder="Search tasks…" aria-label="Search tasks"></label>
+          <span class="topbar-hint">Ctrl+Shift+M switches surface</span>
+        </header>
         <div class="main-tools">
           <span class="connection"><i></i> Agent ready</span>
           <button id="logout-button" class="logout-button" type="button" hidden>Sign out</button>
@@ -105,6 +128,48 @@
             </div>
             <div id="messages" class="messages"></div>
           </div>
+
+          <section id="editor-surface" class="editor-surface" hidden aria-label="Editor">
+            <div class="editor-tabs" role="tablist" aria-label="Open files">
+              <button class="editor-tab active" type="button">index.html</button>
+              <button class="editor-tab" type="button">app.js</button>
+              <button class="editor-tab" type="button">styles.css</button>
+              <span class="editor-tab-note">Agent edits appear here as diffs for your review</span>
+            </div>
+            <div class="editor-grid">
+              <div class="explorer" aria-label="Explorer">
+                <p class="side-label">EXPLORER</p>
+                <ul>
+                  <li class="folder">▾ workspace</li>
+                  <li class="file active">index.html <span class="badge-dot blue" title="Pending review"></span></li>
+                  <li class="file">app.js</li>
+                  <li class="file">styles.css</li>
+                  <li class="folder">▸ games <small>MCP tools</small></li>
+                  <li class="folder">▸ artifacts <small>plans · diffs · logs</small></li>
+                </ul>
+              </div>
+              <div class="code-canvas">
+                <div class="diff-card">
+                  <div class="diff-head"><span>REVIEW DIFF</span><span id="diff-status" class="task-status idle">No changes waiting</span></div>
+                  <pre class="diff-body"><span class="diff-file">When an agent proposes an edit, the change shows here line by line.</span>
+<span class="diff-add">+ added lines</span>
+<span class="diff-del">− removed lines</span>
+<span class="diff-ctx">Nothing is applied until you approve it.</span></pre>
+                  <div class="diff-actions">
+                    <button id="diff-approve" class="primary-action" type="button">Approve</button>
+                    <button id="diff-sendback" class="secondary-action" type="button">Send back</button>
+                  </div>
+                </div>
+                <div class="artifacts" aria-label="Artifacts">
+                  <p class="side-label">ARTIFACTS</p>
+                  <div class="artifact-chips">
+                    <span>Plan</span><span>Diff</span><span>Preview</span><span>Logs</span>
+                  </div>
+                  <p class="artifact-note">Plans, diffs, previews and logs from agent runs collect here — the paper trail for every task.</p>
+                </div>
+              </div>
+            </div>
+          </section>
 
           <section id="game-studio" class="game-studio" hidden aria-label="Game Studio">
             <div class="game-studio-heading">
@@ -146,6 +211,10 @@
               <div class="composer-footer">
                 <div class="composer-controls">
                   <span class="plus-control" aria-hidden="true">＋</span>
+                  <span class="mode-toggle" role="group" aria-label="Agent mode">
+                    <button id="mode-plan" class="mode-btn active" type="button" aria-pressed="true">Plan</button>
+                    <button id="mode-fast" class="mode-btn" type="button" aria-pressed="false">Fast</button>
+                  </span>
                   <label class="model-select-wrap">
                     <span class="model-glyph" id="model-glyph">✳</span>
                     <select id="model-select" aria-label="AI model">
@@ -165,6 +234,14 @@
             <p class="affiliation-warning" id="affiliation-warning">⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting.</p>
             <p class="disclaimer" id="composer-hint">AI can make mistakes. Check important information.</p>
           </div>
+          <footer class="dock" aria-label="Execution dock">
+            <div class="dock-tabs" role="tablist" aria-label="Dock panels">
+              <button class="dock-tab active" data-dock="terminal" type="button">Terminal</button>
+              <button class="dock-tab" data-dock="output" type="button">Output</button>
+              <button class="dock-tab" data-dock="problems" type="button">Problems</button>
+            </div>
+            <p id="dock-body" class="dock-body">Local server ready · keys stay on this device · Apex private/locked</p>
+          </footer>
         </section>
       </main>
     </div>

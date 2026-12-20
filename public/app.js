@@ -595,7 +595,11 @@ function loadBranding() {
 
 chatForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  sendPrompt(promptInput.value);
+  const raw = promptInput.value;
+  const planned = typeof sparkMode !== "undefined" && sparkMode === "plan" && raw.trim() && !raw.trim().startsWith("/")
+    ? `Plan first, then do it step by step:\n\n${raw}`
+    : raw;
+  sendPrompt(planned);
 });
 
 promptInput.addEventListener("input", resizePrompt);
@@ -855,3 +859,78 @@ document.addEventListener("keydown", (event) => {
 
 loadConfig();
 loadBranding();
+
+/* Dual-surface shell (clean-room Antigravity pattern): Agent Manager ⇄ Editor,
+   activity bar, Plan/Fast mode, execution dock, task search. */
+let sparkSurface = "manager";
+let sparkMode = "plan";
+function setSurface(next) {
+  sparkSurface = next === "editor" ? "editor" : "manager";
+  const editor = document.querySelector("#editor-surface");
+  const conversation = document.querySelector("#conversation");
+  if (editor) editor.hidden = sparkSurface !== "editor";
+  if (conversation && workspaceMode !== "games") conversation.hidden = sparkSurface === "editor";
+  for (const [id, on] of [["#surface-manager", sparkSurface === "manager"], ["#surface-editor", sparkSurface === "editor"]]) {
+    const btn = document.querySelector(id);
+    if (btn) { btn.classList.toggle("active", on); btn.setAttribute("aria-selected", String(on)); }
+  }
+  document.querySelectorAll(".activity-btn").forEach((b) =>
+    b.classList.toggle("active", b.dataset.view === sparkSurface));
+}
+document.querySelector("#surface-manager")?.addEventListener("click", () => setSurface("manager"));
+document.querySelector("#surface-editor")?.addEventListener("click", () => setSurface("editor"));
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === "m") {
+    event.preventDefault();
+    setSurface(sparkSurface === "editor" ? "manager" : "editor");
+  }
+});
+document.querySelectorAll(".activity-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const view = btn.dataset.view;
+    if (view === "editor" || view === "manager") setSurface(view);
+    else if (view === "games") { setSurface("manager"); document.querySelector("#games-nav")?.click(); }
+    else if (view === "settings") helpDialog.showModal();
+    else if (view === "search") document.querySelector("#task-search")?.focus();
+  });
+});
+document.querySelector("#playground-nav")?.addEventListener("click", () => {
+  setSurface("manager");
+  document.querySelector("#new-chat")?.click();
+  promptInput.placeholder = "Playground — try an idea safely…";
+  promptInput.focus();
+});
+function setMode(next) {
+  sparkMode = next === "fast" ? "fast" : "plan";
+  for (const [id, on] of [["#mode-plan", sparkMode === "plan"], ["#mode-fast", sparkMode === "fast"]]) {
+    const btn = document.querySelector(id);
+    if (btn) { btn.classList.toggle("active", on); btn.setAttribute("aria-pressed", String(on)); }
+  }
+}
+document.querySelector("#mode-plan")?.addEventListener("click", () => setMode("plan"));
+document.querySelector("#mode-fast")?.addEventListener("click", () => setMode("fast"));
+const dockLines = {
+  terminal: "Local server ready · keys stay on this device · Apex private/locked",
+  output: "Agent output and run logs collect here as tasks run.",
+  problems: "No problems reported. Blocked tasks surface in the Inbox for your input.",
+};
+document.querySelectorAll(".dock-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".dock-tab").forEach((t) => t.classList.toggle("active", t === tab));
+    const body = document.querySelector("#dock-body");
+    if (body) body.textContent = dockLines[tab.dataset.dock] || dockLines.terminal;
+  });
+});
+for (const [id, label] of [["#diff-approve", "Approved — nothing was waiting"], ["#diff-sendback", "Sent back — nothing was waiting"]]) {
+  document.querySelector(id)?.addEventListener("click", () => {
+    const status = document.querySelector("#diff-status");
+    if (status) status.textContent = label;
+  });
+}
+document.querySelector("#task-search")?.addEventListener("input", (event) => {
+  const q = event.target.value.trim().toLowerCase();
+  document.querySelectorAll(".recent-row").forEach((row) => {
+    row.style.display = !q || row.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+});
+if (location.hash === "#editor") setSurface("editor");

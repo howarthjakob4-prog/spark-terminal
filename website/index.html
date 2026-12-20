@@ -1,206 +1,328 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Spark Terminal — What are we building?</title>
-  <meta name="description" content="Spark Terminal is the build workspace connected to The Spark app by Ferrum — a local AI workbench for GPT, Claude, Muse, Muse Glimmer (local), Grok, Gemini, DeepSeek, GPT-OSS, OpenRouter, and Ollama. Your workspace, your keys, your rules.">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <a class="skip-link" href="#main">Skip to main content</a>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#070b14">
+    <title>Spark Terminal</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <nav class="activity-bar" aria-label="Views">
+        <button class="activity-btn active" data-view="manager" title="Agent Manager" aria-label="Agent Manager">✳</button>
+        <button class="activity-btn" data-view="editor" title="Editor" aria-label="Editor">▤</button>
+        <button class="activity-btn" data-view="search" title="Search tasks" aria-label="Search tasks">⌕</button>
+        <button class="activity-btn" data-view="games" title="Game Studio / Preview" aria-label="Game Studio preview">◎</button>
+        <button class="activity-btn" data-view="settings" title="Models and keys" aria-label="Models and keys">▦</button>
+        <span class="activity-spacer"></span>
+        <button class="activity-btn" data-view="settings" title="Settings" aria-label="Settings">⚙</button>
+      </nav>
+      <aside class="sidebar">
+        <div class="sidebar-top">
+          <a class="brand" href="/" aria-label="Spark Terminal home">
+            <span class="brand-mark" id="brand-mark" aria-hidden="true">✳</span>
+            <span>spark<span class="brand-light">terminal</span></span>
+          </a>
+          <span class="sidebar-window-icons" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
 
-  <header class="site-header">
-    <a class="brand" href="#top" aria-label="Spark Terminal home">
-      <span class="brand-mark" aria-hidden="true">✳</span>
-      <span>spark<strong>terminal</strong></span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a href="#spark">The Spark</a>
-      <a href="#models">Models</a>
-      <a href="#features">Features</a>
-      <a href="#run">Run it</a>
-      <a href="#rules">Rules</a>
-      <a href="#status">Status</a>
-    </nav>
-  </header>
+        <nav class="side-nav" aria-label="Spark Terminal">
+          <button id="new-chat" class="nav-item nav-button active" type="button">
+            <span class="nav-icon">＋</span> New Conversation
+          </button>
+          <button class="nav-item nav-button" id="games-nav" type="button">
+            <span class="nav-icon">◎</span> Game Studio
+          </button>
+          <button class="nav-item nav-button" id="settings-nav" type="button">
+            <span class="nav-icon">▦</span> Models &amp; keys
+          </button>
+        </nav>
 
-  <main id="main">
-    <section class="hero" id="top" aria-labelledby="hero-title">
-      <canvas id="stars" aria-hidden="true"></canvas>
-      <p class="eyebrow">Connected to The Spark app · Local by default</p>
-      <h1 id="hero-title">What are we <em>building?</em></h1>
-      <p class="hero-copy">
-        Spark Terminal is the build workspace connected to The Spark app —
-        Ferrum's home for your Sparks. It is a local AI workbench for GPT,
-        Claude, Muse, Muse Glimmer (local), Grok, Gemini, DeepSeek, GPT-OSS, OpenRouter, and Ollama,
-        on your own keys. Ferrum Apex 6.1 sits private inside, locked until
-        it earns its unlock.
-        Your workspace, your keys, your rules.
-      </p>
-      <div class="hero-actions">
-        <a class="button primary" href="#run">How to run it</a>
-        <a class="button" href="#features">See features</a>
+        <div class="workspaces">
+          <p class="side-label">WORKSPACES</p>
+          <button class="workspace-row active" type="button"><span>▣</span> Local workspace <small>this computer</small></button>
+          <button class="workspace-row" id="playground-nav" type="button"><span>◇</span> Playground <small>try ideas safely</small></button>
+        </div>
+
+        <div class="recent">
+          <p class="side-label">INBOX · AGENT TASKS</p>
+          <button class="recent-row" id="sessions-nav" type="button">
+            <span class="recent-icon">◇</span>
+            <span class="recent-text"><strong id="session-title">New Conversation</strong><small>Agent session</small></span>
+            <span class="task-status idle">Idle</span>
+          </button>
+          <button class="recent-row" id="mcp-nav" type="button">
+            <span class="recent-icon">⌘</span>
+            <span class="recent-text"><strong>MCP game tools</strong><small>Local games folder only</small></span>
+            <span class="task-status">Tools</span>
+          </button>
+        </div>
+
+        <div class="sidebar-bottom">
+          <section class="apex-card" aria-label="Ferrum Apex 6.1 private model">
+            <div class="card-heading"><span>FERRUM APEX 6.1</span><span id="apex-badge">PRIVATE · LOCKED</span></div>
+            <p id="apex-status">Contained on Ferrum Cloud — unlocks after r12 scoring + Jakob's verdict. Weights never ship.</p>
+          </section>
+
+          <section class="judge-card" aria-label="Decision Judge">
+            <div class="card-heading"><span>DECISION JUDGE</span><span id="auto-status">AUTO</span></div>
+            <p id="decision-status">Add your NVIDIA key in Settings to enable the judge/router. Hard rules still protect you without it.</p>
+            <p id="decision-last">No decision yet this session.</p>
+          </section>
+
+          <section class="usage-card" aria-label="Spark token budget">
+            <div class="usage-heading">
+              <span class="side-label">SPARK TOKENS</span>
+              <span id="usage-count" class="usage-count">— / —</span>
+            </div>
+            <div class="progress-track"><div id="usage-bar" class="progress-bar"></div></div>
+            <label for="daily-limit">Daily token limit</label>
+            <div class="limit-control">
+              <input id="daily-limit" type="number" min="1" max="10000000" value="100000" aria-label="Daily Spark-token limit">
+              <span>per day</span>
+              <button id="save-limit" type="button" aria-label="Save daily limit">↵</button>
+            </div>
+            <p id="usage-estimate" class="settings-status"></p>
+            <p id="settings-status" class="settings-status">Resets at midnight UTC.</p>
+          </section>
+
+          <button class="settings-row" id="open-settings" type="button">
+            <span aria-hidden="true">⚙</span> Settings
+            <small>Keys stay on this device</small>
+          </button>
+          <div class="profile">
+            <div class="avatar">S</div>
+            <div><strong>Local workspace</strong><small>Private by default</small></div>
+            <span class="profile-dots">···</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="surface-toggle" role="tablist" aria-label="Surface">
+            <button id="surface-manager" class="surface-btn active" type="button" role="tab" aria-selected="true">Agent Manager</button>
+            <button id="surface-editor" class="surface-btn" type="button" role="tab" aria-selected="false">Editor</button>
+          </div>
+          <label class="top-search"><span>⌕</span><input id="task-search" type="search" placeholder="Search tasks…" aria-label="Search tasks"></label>
+          <span class="topbar-hint">Ctrl+Shift+M switches surface</span>
+        </header>
+        <div class="main-tools">
+          <span class="connection"><i></i> Agent ready</span>
+          <button id="logout-button" class="logout-button" type="button" hidden>Sign out</button>
+          <button class="icon-button" id="help-button" title="Setup information" aria-label="Setup information">?</button>
+        </div>
+
+        <section class="terminal" aria-label="AI agent workspace">
+          <div id="conversation" class="conversation" aria-live="polite">
+            <div id="welcome" class="welcome">
+              <div class="welcome-spark" aria-hidden="true">✳</div>
+              <h1>Good to see you. What's next?</h1>
+              <div class="suggestions">
+                <button class="suggestion" data-prompt="Build me a small web app and explain how to run it."><span class="suggestion-icon blue">◉</span> Build me a web app</button>
+                <button class="suggestion" data-prompt="Help me add an AI feature to my app with my own model key."><span class="suggestion-icon cyan">✦</span> Add an AI feature to my app</button>
+                <button class="suggestion" data-prompt="Help me break down a big idea into a practical plan."><span class="suggestion-icon violet">↗</span> Turn an idea into a plan</button>
+                <button class="suggestion" data-prompt="Write a small JavaScript function that formats a date as a friendly label."><span class="suggestion-icon green">⌁</span> Get a coding assist</button>
+              </div>
+            </div>
+            <div id="messages" class="messages"></div>
+          </div>
+
+          <section id="editor-surface" class="editor-surface" hidden aria-label="Editor">
+            <div class="editor-tabs" role="tablist" aria-label="Open files">
+              <button class="editor-tab active" type="button">index.html</button>
+              <button class="editor-tab" type="button">app.js</button>
+              <button class="editor-tab" type="button">styles.css</button>
+              <span class="editor-tab-note">Agent edits appear here as diffs for your review</span>
+            </div>
+            <div class="editor-grid">
+              <div class="explorer" aria-label="Explorer">
+                <p class="side-label">EXPLORER</p>
+                <ul>
+                  <li class="folder">▾ workspace</li>
+                  <li class="file active">index.html <span class="badge-dot blue" title="Pending review"></span></li>
+                  <li class="file">app.js</li>
+                  <li class="file">styles.css</li>
+                  <li class="folder">▸ games <small>MCP tools</small></li>
+                  <li class="folder">▸ artifacts <small>plans · diffs · logs</small></li>
+                </ul>
+              </div>
+              <div class="code-canvas">
+                <div class="diff-card">
+                  <div class="diff-head"><span>REVIEW DIFF</span><span id="diff-status" class="task-status idle">No changes waiting</span></div>
+                  <pre class="diff-body"><span class="diff-file">When an agent proposes an edit, the change shows here line by line.</span>
+<span class="diff-add">+ added lines</span>
+<span class="diff-del">− removed lines</span>
+<span class="diff-ctx">Nothing is applied until you approve it.</span></pre>
+                  <div class="diff-actions">
+                    <button id="diff-approve" class="primary-action" type="button">Approve</button>
+                    <button id="diff-sendback" class="secondary-action" type="button">Send back</button>
+                  </div>
+                </div>
+                <div class="artifacts" aria-label="Artifacts">
+                  <p class="side-label">ARTIFACTS</p>
+                  <div class="artifact-chips">
+                    <span>Plan</span><span>Diff</span><span>Preview</span><span>Logs</span>
+                  </div>
+                  <p class="artifact-note">Plans, diffs, previews and logs from agent runs collect here — the paper trail for every task.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="game-studio" class="game-studio" hidden aria-label="Game Studio">
+            <div class="game-studio-heading">
+              <div>
+                <p class="eyebrow">SPARK GAME STUDIO</p>
+                <h2>Make it. Play it. Fix it.</h2>
+                <p>Describe a game in the prompt below, or edit HTML and run it safely in the preview.</p>
+              </div>
+              <div class="game-actions">
+                <button id="fix-game" class="secondary-action" type="button">✧ Fix with AI</button>
+                <button id="run-game" class="primary-action" type="button">▶ Run preview</button>
+              </div>
+            </div>
+            <div class="game-panels">
+              <div class="game-panel">
+                <div class="game-panel-head"><span>GAME SOURCE</span><span>HTML · CSS · JS</span></div>
+                <textarea id="game-code" maxlength="10000" spellcheck="false" aria-label="Game HTML code" placeholder="Paste or generate a standalone HTML game here..."></textarea>
+              </div>
+              <div class="game-panel">
+                <div class="game-panel-head"><span>LIVE PREVIEW</span><span class="preview-live"><i></i> SANDBOXED</span></div>
+                <iframe id="game-preview" title="Game preview" sandbox="allow-scripts" srcdoc="<body style='background:#0d1117;color:#9aa8b5;font:14px sans-serif;display:grid;place-items:center;height:90vh'><p>Your game will appear here</p></body>"></iframe>
+              </div>
+            </div>
+            <p id="game-status" class="game-status">Game code runs in an isolated preview without access to your keys or workspace.</p>
+          </section>
+
+          <div class="composer-wrap">
+            <div id="setup-notice" class="setup-notice" hidden>
+              <span class="notice-dot"></span>
+              No hosted providers connected. Add a key, or use Ollama / Muse Glimmer if running locally.
+              <button id="notice-help" type="button">Setup guide</button>
+            </div>
+            <form id="chat-form" class="composer">
+              <div class="composer-context">
+                <span><span class="context-icon">▣</span> This Computer <i>·</i> Local workspace</span>
+                <span id="provider-status" class="provider-status"></span>
+              </div>
+              <textarea id="prompt" rows="1" placeholder="Ask Spark anything..." aria-label="Message" maxlength="12000"></textarea>
+              <div class="composer-footer">
+                <div class="composer-controls">
+                  <span class="plus-control" aria-hidden="true">＋</span>
+                  <span class="mode-toggle" role="group" aria-label="Agent mode">
+                    <button id="mode-plan" class="mode-btn active" type="button" aria-pressed="true">Plan</button>
+                    <button id="mode-fast" class="mode-btn" type="button" aria-pressed="false">Fast</button>
+                  </span>
+                  <label class="model-select-wrap">
+                    <span class="model-glyph" id="model-glyph">✳</span>
+                    <select id="model-select" aria-label="AI model">
+                      <option value="openai::gpt-4o-mini">OpenAI · gpt-4o-mini</option>
+                    </select>
+                    <span class="select-chevron">⌄</span>
+                  </label>
+                </div>
+                <div class="send-side">
+                  <span class="enter-hint">↵ to send</span>
+                  <span class="auto-pill">Auto judge</span>
+                  <button class="send-button" id="send-button" type="submit" aria-label="Send message"><span>↑</span></button>
+                </div>
+              </div>
+            </form>
+            <div id="model-info" class="model-info" aria-live="polite"></div>
+            <p class="affiliation-warning" id="affiliation-warning">⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting.</p>
+            <p class="disclaimer" id="composer-hint">AI can make mistakes. Check important information.</p>
+          </div>
+          <footer class="dock" aria-label="Execution dock">
+            <div class="dock-tabs" role="tablist" aria-label="Dock panels">
+              <button class="dock-tab active" data-dock="terminal" type="button">Terminal</button>
+              <button class="dock-tab" data-dock="output" type="button">Output</button>
+              <button class="dock-tab" data-dock="problems" type="button">Problems</button>
+            </div>
+            <p id="dock-body" class="dock-body">Local server ready · keys stay on this device · Apex private/locked</p>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="help-dialog">
+      <div class="dialog-heading">
+        <div><span class="dialog-spark">✳</span><span class="eyebrow">SETTINGS</span></div>
+        <button id="close-help" class="icon-button" aria-label="Close setup guide">×</button>
       </div>
-      <div class="marquee" aria-hidden="true"><div class="marquee-track"><span>GPT-6.3 Astra</span><span>Claude Fable 5.2</span><span>Claude Opus 5.5</span><span>GPT-6.2 Sol</span><span>Claude Sonnet 5.5</span><span>OpenRouter</span><span>Ollama local</span><span>Custom Gateway</span><span>Grok</span><span>Gemini</span><span>DeepSeek</span><span>Muse</span><span>Muse Glimmer 1.5 local</span><span>GPT-OSS</span><span>Ferrum Apex 6.1 · Private</span><span>GPT-6.3 Astra</span><span>Claude Fable 5.2</span><span>Claude Opus 5.5</span><span>GPT-6.2 Sol</span><span>Claude Sonnet 5.5</span><span>OpenRouter</span><span>Ollama local</span><span>Custom Gateway</span><span>Grok</span><span>Gemini</span><span>DeepSeek</span><span>Muse</span><span>Muse Glimmer 1.5 local</span><span>GPT-OSS</span><span>Ferrum Apex 6.1 · Private</span></div></div>
-      <figure class="preview">
-        <img src="spark-terminal-preview.svg" alt="Spark Terminal workbench preview showing the agent sessions sidebar, the What are we building home screen, token budget, and agent details panel" width="1920" height="1080">
-        <figcaption>The Spark Terminal workbench: sessions, Game Studio, models &amp; keys, and your daily token budget.</figcaption>
-      </figure>
-    </section>
-
-
-    <section class="section reveal" id="spark" aria-labelledby="spark-title">
-      <p class="eyebrow">The Spark</p>
-      <h2 id="spark-title">Part of The Spark, not a standalone tool</h2>
-      <p class="section-copy">
-        The Spark is Ferrum's subscription agent service: a rented Spark is one
-        of Ferrum's own named AI agents — Onyx, Rune, and Talon, with Flicker
-        as mascot — running for you through the Spark app. Spark Terminal is
-        connected to that same app and ecosystem. It is the build side of
-        Spark: where you work with models on your own keys, build games in
-        Game Studio, and use the MCP game tools, under the same rules and
-        safety screening as the Spark app itself.
-      </p>
-      <div class="cards">
-        <article class="card reveal">
-          <h3>The Spark subscription</h3>
-          <p>Subscriptions connect the same way as on <a href="https://ferrumfoundry.github.io/the-spark/">The Spark website</a>: Black Friday sale prices hold until after Christmas — $45/month plus tax for three Sparks in The Spark app (regularly $60/month plus tax), or $15/month plus tax for one Spark (regularly $20/month plus tax), renewing at the regular price after the offer ends, cancel anytime. Nova Studios is included — one subscription, the whole thing — and the subscription also includes Nova Nexus 3. Subscriptions aren't open yet — nobody is charged until they are. <a href="https://ferrumfoundry.github.io/the-spark/">Claim at launch on The Spark site</a>. The Nova Frontier game is not available through Spark yet.</p>
-        </article>
-        <article class="card reveal">
-          <h3>Spark Terminal: your own keys</h3>
-          <p>The Terminal is the users'-own-keys side of Spark. You connect GPT, Claude, Muse, Grok, Gemini, DeepSeek, GPT-OSS, or OpenRouter with your own API keys, or run Ollama and Muse Glimmer 1.5 locally on your own hardware. Your key stays yours: saved owner-only, never shared, never used by Ferrum. Provider billing stays between you and your provider.</p>
-        </article>
-        <article class="card reveal">
-          <h3>API Key Center: next year</h3>
-          <p>The API Key Center opens next year as a separate $15/month plan metered in Embers. It is not live yet, and Guest Computer stays off until then. That $15 plan is separate from the Spark subscription above.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section reveal" id="models" aria-labelledby="models-title">
-      <p class="eyebrow">Models &amp; credits</p>
-      <h2 id="models-title">Why some models cost more credits</h2>
-      <p class="section-copy">
-        Frontier models cost real money every run, so Spark Terminal shows the
-        credit price before you run one — never after. Credits are metering,
-        not billing: today you bring your own key and your provider bills you
-        directly. A Ferrum-hosted credits subscription is coming later, prepaid,
-        so Ferrum never fronts a surprise bill and your key is never touched.
-      </p>
-      <div class="cards">
-        <article class="card reveal"><h3>Muse · +50,000 credits</h3><p>Meta's Muse family via API, including image and video generation models. The premium lane. Muse Glimmer 1.5 runs locally on your own GPU instead — normal counting, no surcharge, no key.</p></article>
-        <article class="card reveal"><h3>Grok · +20,000 credits</h3><p>xAI's Grok models, including Grok Build-class coding help.</p></article>
-        <article class="card reveal"><h3>Gemini &amp; GPT-OSS · +5,000 credits</h3><p>Google Gemini and open-weight GPT-OSS, hosted or local.</p></article>
-        <article class="card reveal"><h3>GPT, Claude, DeepSeek · normal counting</h3><p>OpenAI GPT, Anthropic Claude, and DeepSeek count normally against your budget.</p></article>
-        <article class="card reveal"><h3>Ferrum Apex 6.1 · Private</h3><p>Ferrum's own 4B model. Locked and contained until scoring and a human verdict unlock it. Weights never ship.</p></article>
-        <article class="card reveal"><h3>Subscription: coming</h3><p>Hosted credits are not live yet. Bring your own key today; when the subscription opens, credits are prepaid and prices are shown up front.</p></article>
-      </div>
-    </section>
-
-    <section class="section reveal" id="features" aria-labelledby="features-title">
-      <p class="eyebrow">Features</p>
-      <h2 id="features-title">One terminal, your models</h2>
-      <div class="cards">
-        <article class="card reveal">
-          <h3>Your keys, your rules</h3>
-          <p>Bring your own keys for GPT, Claude, Muse, Grok, Gemini, DeepSeek, GPT-OSS, and OpenRouter — or run Ollama and Muse Glimmer 1.5 locally with no hosted account. Keys stay on your device and are never returned to the browser.</p>
-        </article>
-        <article class="card reveal">
-          <h3>Daily Spark-token budget</h3>
-          <p>Set a daily cap shared across models. The budget resets at midnight UTC and the server caps generated output against what is left. It is a usage cap you control, not a billing promise — provider billing stays between you and your provider.</p>
-        </article>
-        <article class="card reveal">
-          <h3>Game Studio</h3>
-          <p>Generate or fix a small standalone HTML game and preview it in a sandboxed frame. The preview cannot access your API keys or make network requests.</p>
-        </article>
-        <article class="card reveal">
-          <h3>MCP game tools</h3>
-          <p>A dependency-free MCP server lets an MCP-compatible AI client create and edit game projects, with starters for standalone HTML games, Roblox Studio (Luau), and Unreal Engine 5 (C++). Tools only write inside the games folder you configure.</p>
-        </article>
-        <article class="card reveal">
-          <h3>Decision judge/router</h3>
-          <p>Optional NVIDIA Nemotron 3.5 Decision judge: recommends which Spark handles a request and whether it needs your approval. Hard rules decide — sending, spending, deleting, and publishing always wait for you. Bring your own NVIDIA key; without one, the judge is off and the rules still protect you.</p>
-        </article>
-        <article class="card reveal">
-          <h3>Localhost by default</h3>
-          <p>Spark Terminal binds to <code>127.0.0.1</code> by default. Conversation history stays in your browser tab and is sent only to the provider you selected when you submit a message.</p>
-        </article>
-        <article class="card reveal">
-          <h3>Open models too</h3>
-          <p>OpenRouter gives access to hosted open models, and Ollama and Muse Glimmer 1.5 (30B open weights, Apache 2.0, via muse-inference) run models on your own machine. Add or remove model IDs in Settings as your providers change.</p>
-        </article>
-      </div>
-    </section>
-
-    <section class="section split reveal" id="run" aria-labelledby="run-title">
-      <div>
-        <p class="eyebrow">Run it</p>
-        <h2 id="run-title">Up and running locally</h2>
-        <p>Requires Node.js 20 or newer. No package installation is needed.</p>
-        <ol class="steps">
-          <li>Open the Spark Terminal folder in a terminal.</li>
-          <li>Run <code>npm start</code>.</li>
-          <li>Open <code>http://127.0.0.1:4173</code> in your browser.</li>
-          <li>Open Settings and add a key for any hosted provider you want — or select Ollama (local) or Muse Glimmer (local) and skip keys entirely.</li>
-        </ol>
-      </div>
-      <div class="terminal-card" aria-label="Example commands">
-        <div class="terminal-bar"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span><strong>terminal</strong></div>
-        <pre><code>$ npm start
-Spark Terminal listening on http://127.0.0.1:4173
-
-$ npm test
-40 tests, all passing</code></pre>
-      </div>
-    </section>
-
-    <section class="section reveal" id="rules" aria-labelledby="rules-title">
-      <p class="eyebrow">Rules</p>
-      <h2 id="rules-title">Built to be used safely</h2>
-      <ul class="rules-list">
-        <li>Sparks are named AI agents and never pretend to be human.</li>
-        <li>Under 13 is not allowed. Sexual content is banned for everyone. Every request is screened.</li>
-        <li>Fictional violence is allowed; real harm is banned. Never help harm — credible threats are refused, logged, and reported.</li>
-        <li>Containment is a hard line: no model escape, no weight extraction, no key leaking, no covert AI-to-AI scripts.</li>
-        <li>Your keys stay on your device. Never share them.</li>
-        <li>In crisis in the United States, call or text <strong>988</strong>.</li>
-      </ul>
-      <p class="rules-links">
-        Read the full <a href="https://github.com/howarthjakob4-prog/spark-terminal/blob/main/RULES.md">Spark Terminal Rules</a> and the
-        <a href="https://github.com/howarthjakob4-prog/spark-terminal/blob/main/VIOLATION-POLICY.md">Violation Policy</a> before using the Terminal.
-      </p>
-    </section>
-
-    <section class="section status" id="status" aria-labelledby="status-title">
-      <p class="eyebrow">Status</p>
-      <h2 id="status-title">Public repo, honest status</h2>
-      <p>
-        Spark Terminal's code is public on GitHub, connected to The Spark
-        app. Hosted credits are not live yet — bring your own key. The prices
-        above belong to the Spark subscription and the future API Key Center,
-        labeled exactly — there is no separate public price for the Terminal
-        itself. If that changes, Ferrum will announce it clearly —
-        until then, treat any site claiming to sell Spark Terminal as not us.
-      </p>
-      <p>
-        The code lives in a public GitHub repository:
-        <a href="https://github.com/howarthjakob4-prog/spark-terminal">github.com/howarthjakob4-prog/spark-terminal</a>
-      </p>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <span class="brand-mark small" aria-hidden="true">✳</span>
-    <p>Spark Terminal, connected to The Spark app by Ferrum · Your workspace, your keys, your rules.</p>
-    <nav aria-label="Footer navigation">
-      <a href="https://github.com/howarthjakob4-prog/spark-terminal/blob/main/RULES.md">Rules</a>
-      <a href="https://github.com/howarthjakob4-prog/spark-terminal/blob/main/VIOLATION-POLICY.md">Violation Policy</a>
-      <a href="#top">Back to top</a>
-    </nav>
-  </footer>
-
-  <script src="app.js"></script>
-<footer class="affiliation-warning"><p>⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting.</p></footer>
-</body>
+      <h2>Your keys, your models.</h2>
+      <p id="apex-settings-note">Ferrum Apex 6.1 · Private is Ferrum's own contained model — locked until r12 scoring + Jakob's verdict. It takes no user key and its weights never ship.</p>
+      <p>Keys are stored on this device with restricted file permissions and sent only to the selected provider. They are never returned to the browser.</p>
+      <section class="settings-section">
+        <h3>Provider keys</h3>
+        <div id="key-list" class="managed-list"></div>
+        <form id="key-form" class="manage-form">
+          <select id="key-provider" aria-label="Provider for API key">
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Claude</option>
+            <option value="meta">Meta Muse</option>
+            <option value="xai">xAI Grok</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="openrouter">OpenRouter (also GPT-OSS)</option>
+            <option value="nvidia">NVIDIA (Decision judge)</option>
+          </select>
+          <input id="api-key" type="password" placeholder="Paste API key" autocomplete="new-password" aria-label="API key">
+          <button type="submit">Save key</button>
+        </form>
+      </section>
+      <section class="settings-section">
+        <h3>Custom Gateway</h3>
+        <p class="dialog-note">Add any OpenAI-compatible gateway: Spark lists the models your key can actually use (for example GPT-6.3, if your gateway grants it) under <strong>Custom Gateway</strong> in the picker. Listing a model does not grant access — your key and account decide. The key stays on this device and is never returned to the browser.</p>
+        <form id="gateway-form" class="gateway-form">
+          <input id="gateway-base-url" type="url" placeholder="https://gateway.example.com/v1" aria-label="Custom gateway base URL" autocomplete="off" spellcheck="false">
+          <input id="gateway-api-key" type="password" placeholder="Gateway API key" aria-label="Custom gateway API key" autocomplete="new-password">
+          <div class="gateway-actions">
+            <button type="submit">Save &amp; discover models</button>
+            <button id="gateway-refresh" class="subtle-button" type="button">Refresh models</button>
+            <button id="gateway-remove" class="subtle-button" type="button">Remove gateway</button>
+          </div>
+        </form>
+        <p id="gateway-status" class="manager-status" role="status"></p>
+      </section>
+      <section class="settings-section">
+        <h3>Models</h3>
+        <div id="model-list" class="managed-list"></div>
+        <form id="model-form" class="manage-form">
+          <select id="model-provider" aria-label="Provider for model">
+            <option value="openai">OpenAI</option>
+            <option value="anthropic">Claude</option>
+            <option value="meta">Meta Muse</option>
+            <option value="meta-glimmer">Meta Muse Glimmer (local)</option>
+            <option value="xai">xAI Grok</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="gpt-oss">GPT-OSS</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="ollama">Ollama (local)</option>
+          </select>
+          <input id="new-model" type="text" placeholder="Model ID" aria-label="Model ID" maxlength="100">
+          <button type="submit">Add model</button>
+        </form>
+        <p id="manager-status" class="manager-status" role="status"></p>
+      </section>
+      <section class="settings-section">
+        <h3>Workspace branding</h3>
+        <form id="brand-form" class="brand-form">
+          <label for="workspace-name">Workspace name</label>
+          <input id="workspace-name" type="text" maxlength="24" placeholder="Spark Terminal">
+          <label for="brand-logo">Your logo <span>(PNG, JPEG or WebP, max 1 MB)</span></label>
+          <input id="brand-logo" type="file" accept="image/png,image/jpeg,image/webp">
+          <button type="submit">Save branding</button>
+          <button id="clear-logo" class="subtle-button" type="button">Remove logo</button>
+        </form>
+      </section>
+      <p id="settings-usage" class="dialog-note"></p>
+      <p class="dialog-note">Spark tokens meter every provider — OpenAI GPT, Claude, Meta Muse, Muse Glimmer (local), xAI Grok, Google Gemini, DeepSeek, GPT-OSS, OpenRouter, Ollama, Custom Gateway, and contained Apex when unlocked. Meta Muse here is Meta's Muse model family via API, not Muse the personal agent — no memory or personality travels with it. Muse Image/Video are media generation models: they need your Meta key and are not wired to chat. Muse Glimmer 1.5 runs locally on your own GPU via muse-inference — no key, normal counting, no surcharge; listing is not downloaded. Reported usage counts exactly; if a provider reports none, Spark counts a labeled estimate. This is budget metering only, not billing and not an Embers conversion. Spark tokens count the input and output tokens reported by the provider. The daily budget is shared across models and resets at midnight UTC.</p>
+      <p class="dialog-note trademark-note">⚠ Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting. Providers are identified by name only — no logos.</p>
+      <button id="done-help" class="dialog-done" type="button">Done</button>
+    </dialog>
+    <script src="/app.js" defer></script>
+  </body>
 </html>
