@@ -218,7 +218,7 @@ function apexEndpoint(env = process.env) {
 // ids are deprecated and Google routes them to newer models
 // (2.5-pro -> 3.8-flash, 2.5-flash -> 3.5-flash-lite) from
 // 2026-12-01, billed at the target model's rates.
-const CATALOG_VERSION = 6;
+const CATALOG_VERSION = 7;
 // Models added in catalog v2. Existing v1 installs gain only these
 // on migration, so earlier user removals keep sticking.
 // Grok ids verified Dec 2026 (xAI models page via Dec 13-15 checks):
@@ -238,6 +238,10 @@ const CATALOG_VERSION = 6;
 // DeepSeek-V4.1-Flash; the legacy deepseek-v4-flash name is
 // still accepted but retired/forwarded to the same Flash model,
 // so it is not listed twice. Sibling: deepseek-v4-pro.
+const CATALOG_V7_ADDITIONS = {
+  anthropic: ["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5", "claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-4-6", "claude-opus-4-6", "claude-opus-4-5"],
+  openrouter: ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6", "anthropic/claude-fable-5.2", "anthropic/claude-haiku-5.5"],
+};
 const CATALOG_V6_ADDITIONS = {
   "meta-glimmer": ["meta-models/Muse-Glimmer-1.5-30B"],
 };
@@ -290,13 +294,21 @@ const DEFAULT_MODELS = {
     "gpt-4o-mini", // legacy
   ],
   anthropic: [
+    "claude-opus-5-6",
+    "claude-sonnet-5-6",
     "claude-fable-5-2",
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
     "claude-haiku-5-5",
+    "claude-sonnet-5-5",
+    "claude-opus-5-5",
     "claude-fable-5-1",
     "claude-opus-5",
     "claude-sonnet-5",
+    "claude-fable-5",
+    "claude-opus-4-8",
+    "claude-opus-4-7",
+    "claude-sonnet-4-6",
+    "claude-opus-4-6",
+    "claude-opus-4-5",
     "claude-haiku-4-5-20251001",
   ],
   meta: [...CATALOG_V4_ADDITIONS.meta],
@@ -306,7 +318,7 @@ const DEFAULT_MODELS = {
   gemini: [...CATALOG_V2_ADDITIONS.gemini],
   deepseek: [...CATALOG_V5_ADDITIONS.deepseek],
   "gpt-oss": [...CATALOG_V2_ADDITIONS["gpt-oss"]],
-  openrouter: ["openai/gpt-oss-20b:free"],
+  openrouter: ["openai/gpt-oss-20b:free", ...CATALOG_V7_ADDITIONS.openrouter],
   ollama: ["qwen2.5-coder:7b", ...CATALOG_V2_ADDITIONS.ollama],
   gateway: [], // filled by discovery from the user's gateway
 };
@@ -650,6 +662,11 @@ function createSparkServer({
       }
       if (savedCatalogVersion >= 1 && savedCatalogVersion < 6) {
         for (const [p, m] of Object.entries(CATALOG_V6_ADDITIONS)) {
+          catalogAdditions[p] = [...(catalogAdditions[p] || []), ...m];
+        }
+      }
+      if (savedCatalogVersion >= 1 && savedCatalogVersion < 7) {
+        for (const [p, m] of Object.entries(CATALOG_V7_ADDITIONS)) {
           catalogAdditions[p] = [...(catalogAdditions[p] || []), ...m];
         }
       }

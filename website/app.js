@@ -151,7 +151,7 @@ function updateProvider() {
       ? (provider.locked ? "Private · Locked" : "Private · Contained")
       : provider.media ? "Media generation · not wired to chat"
       : provider.local ? "Local · no key needed"
-      : provider.available ? "Key connected" : "Key needed — listing is not access";
+      : provider.available ? "Your API key connected — your key pays" : "API key required in Spark Terminal — add your own key; your key pays, listing is not access";
     const text = document.createElement("span");
     text.textContent = `${provider.company || provider.label} · ${model} — ${provider.description || ""}${credit ? ` (${credit} per use)` : ""} · ${access}`;
     info.replaceChildren(providerBadge(provider), text);
@@ -356,8 +356,10 @@ const FALLBACK_CONFIG = {
     anthropic: fallbackProvider({
       label: "Claude", group: "Claude", company: "Anthropic", color: "#d97757",
       description: "Anthropic's Claude family — long-form writing, analysis and coding (Fable/Opus/Sonnet/Haiku). Normal credit counting; your own paid Anthropic key needed.",
-      models: ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
-        "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5-20251001"],
+      models: ["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-haiku-5-5",
+        "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1", "claude-opus-5",
+        "claude-sonnet-5", "claude-fable-5", "claude-opus-4-8", "claude-opus-4-7",
+        "claude-sonnet-4-6", "claude-opus-4-6", "claude-opus-4-5", "claude-haiku-4-5-20251001"],
     }),
     meta: fallbackProvider({
       label: "Meta Muse", group: "Meta Muse", company: "Meta", color: "#0082fb",
@@ -405,7 +407,7 @@ const FALLBACK_CONFIG = {
     openrouter: fallbackProvider({
       label: "OpenRouter", group: "OpenRouter", company: "OpenRouter", color: "#8b5cf6",
       description: "OpenRouter — one key routing to many hosted open models. Normal credit counting (GPT-OSS/Grok/Muse surcharges still apply by model); your own OpenRouter key needed.",
-      models: ["openai/gpt-oss-20b:free"],
+      models: ["openai/gpt-oss-20b:free", "anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6", "anthropic/claude-fable-5.2", "anthropic/claude-haiku-5.5"],
     }),
     ollama: fallbackProvider({
       label: "Ollama (local)", group: "Ollama local", company: "Ollama", color: "#c9d1d9",

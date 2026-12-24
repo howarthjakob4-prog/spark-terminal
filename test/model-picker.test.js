@@ -26,8 +26,10 @@ const MUSE_MEDIA_MODELS = ["muse-image-2.0", "muse-image-1.0", "muse-video-2.0"]
 const DEEPSEEK_MODELS = ["deepseek-flash", "deepseek-v4-pro"];
 const GLIMMER_MODELS = ["meta-models/Muse-Glimmer-1.5-30B"];
 const CLAUDE_MODELS = [
-  "claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
-  "claude-fable-5-1", "claude-opus-5", "claude-sonnet-5", "claude-haiku-4-5-20251001",
+  "claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5-2", "claude-haiku-5-5",
+  "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1", "claude-opus-5",
+  "claude-sonnet-5", "claude-fable-5", "claude-opus-4-8", "claude-opus-4-7",
+  "claude-sonnet-4-6", "claude-opus-4-6", "claude-opus-4-5", "claude-haiku-4-5-20251001",
 ];
 
 async function withServer(options, run) {

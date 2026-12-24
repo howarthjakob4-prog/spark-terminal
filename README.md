@@ -75,8 +75,10 @@ Conversation history stays in the current browser tab and is sent only to the se
 The picker is grouped like a coding-agent model menu: **Ferrum**
 (Apex private/locked), **OpenAI GPT** (`gpt-6.3-astra` down through
 the GPT-6 family, plus legacy `gpt-4o-mini`), **Claude**
-(`claude-fable-5-2`, Opus/Sonnet/Haiku 5.5, Fable 5.1, Opus/Sonnet 5,
-Haiku 4.5), **Meta Muse** (`muse-wonder-1.0`, `muse-spark-1.3`,
+(`claude-opus-5-6`, `claude-sonnet-5-6`, Fable 5.2, Haiku 5.5,
+Sonnet/Opus 5.5, Fable 5.1, Opus/Sonnet/Fable 5, Opus 4.8/4.7,
+Sonnet 4.6, Opus 4.6/4.5, Haiku 4.5 — all 16 Anthropic models;
+newest Claude also via OpenRouter with your own key), **Meta Muse** (`muse-wonder-1.0`, `muse-spark-1.3`,
 `muse-spark-1.2`, `muse-spark-1.1`, `muse-ember-1.1`,
 `muse-ember-1.0` — Meta's model family via API, not the personal
 agent), **Meta Muse Media** (`muse-image-2.0`, `muse-image-1.0`,
