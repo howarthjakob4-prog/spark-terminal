@@ -10,6 +10,7 @@ const GPT_MODELS = [
   "gpt-6.1-terra", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-4o-mini",
 ];
 const GEMINI_MODELS = [
+  "gemini-4-carbon", "gemini-4-neon", "gemini-helium", "gemini-4-hydrogen",
   "gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-3.5-flash",
   "gemini-2.5-pro", "gemini-2.5-flash",
 ];

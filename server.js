@@ -137,7 +137,7 @@ const PROVIDER_INFO = {
   xai: { company: "xAI", color: "#e7e9ea", badge: "xAI",
     description: "xAI's Grok family — fast reasoning with huge context windows. +20,000 credits per use; your own paid xAI key needed." },
   gemini: { company: "Google", color: "#4796e3", badge: "Google",
-    description: "Google's Gemini family — multimodal models with big context (Flash/Pro). +5,000 credits per use; your own Google key needed." },
+    description: "Google's Gemini family — Carbon/Neon/Helium/Hydrogen (Antigravity models) plus Flash/Pro. API key required in Spark Terminal — add your own Google key, your key pays. +5,000 credits per use." },
   deepseek: { company: "DeepSeek", color: "#4d6bfe", badge: "DeepSeek",
     description: "DeepSeek's open-weight reasoning models (V4 Flash/Pro) — strong coding at low cost. Normal credit counting; your own paid DeepSeek key needed." },
   "gpt-oss": { company: "OpenAI (open weights)", color: "#74aa9c", badge: "OpenAI",
@@ -218,7 +218,7 @@ function apexEndpoint(env = process.env) {
 // ids are deprecated and Google routes them to newer models
 // (2.5-pro -> 3.8-flash, 2.5-flash -> 3.5-flash-lite) from
 // 2026-12-01, billed at the target model's rates.
-const CATALOG_VERSION = 7;
+const CATALOG_VERSION = 8;
 // Models added in catalog v2. Existing v1 installs gain only these
 // on migration, so earlier user removals keep sticking.
 // Grok ids verified Dec 2026 (xAI models page via Dec 13-15 checks):
@@ -238,6 +238,15 @@ const CATALOG_VERSION = 7;
 // DeepSeek-V4.1-Flash; the legacy deepseek-v4-flash name is
 // still accepted but retired/forwarded to the same Flash model,
 // so it is not listed twice. Sibling: deepseek-v4-pro.
+// Antigravity/Gemini element models verified Dec 23 2026 (Google AI Studio):
+// gemini-4-carbon $4/$20, gemini-4-neon $3/$15, gemini-helium $1.50/$7.50,
+// gemini-4-hydrogen $1.50/$7.50. Mistral 5 Flash verified Dec 17 2026 public
+// preview, mistralai/mistral-5-flash via OpenRouter, user key pays.
+// GPT-Ada deliberately excluded: partner-only, cannot release to repo.
+const CATALOG_V8_ADDITIONS = {
+  gemini: ["gemini-4-carbon", "gemini-4-neon", "gemini-helium", "gemini-4-hydrogen"],
+  openrouter: ["mistralai/mistral-5-flash"],
+};
 const CATALOG_V7_ADDITIONS = {
   anthropic: ["claude-opus-5-6", "claude-sonnet-5-6", "claude-fable-5", "claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-4-6", "claude-opus-4-6", "claude-opus-4-5"],
   openrouter: ["anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6", "anthropic/claude-fable-5.2", "anthropic/claude-haiku-5.5"],
@@ -315,10 +324,10 @@ const DEFAULT_MODELS = {
   "meta-media": [...CATALOG_V4_ADDITIONS["meta-media"]],
   "meta-glimmer": [...CATALOG_V6_ADDITIONS["meta-glimmer"]],
   xai: [...CATALOG_V3_ADDITIONS.xai],
-  gemini: [...CATALOG_V2_ADDITIONS.gemini],
+  gemini: [...CATALOG_V8_ADDITIONS.gemini, ...CATALOG_V2_ADDITIONS.gemini],
   deepseek: [...CATALOG_V5_ADDITIONS.deepseek],
   "gpt-oss": [...CATALOG_V2_ADDITIONS["gpt-oss"]],
-  openrouter: ["openai/gpt-oss-20b:free", ...CATALOG_V7_ADDITIONS.openrouter],
+  openrouter: ["openai/gpt-oss-20b:free", ...CATALOG_V7_ADDITIONS.openrouter, ...CATALOG_V8_ADDITIONS.openrouter],
   ollama: ["qwen2.5-coder:7b", ...CATALOG_V2_ADDITIONS.ollama],
   gateway: [], // filled by discovery from the user's gateway
 };
@@ -667,6 +676,11 @@ function createSparkServer({
       }
       if (savedCatalogVersion >= 1 && savedCatalogVersion < 7) {
         for (const [p, m] of Object.entries(CATALOG_V7_ADDITIONS)) {
+          catalogAdditions[p] = [...(catalogAdditions[p] || []), ...m];
+        }
+      }
+      if (savedCatalogVersion >= 1 && savedCatalogVersion < 8) {
+        for (const [p, m] of Object.entries(CATALOG_V8_ADDITIONS)) {
           catalogAdditions[p] = [...(catalogAdditions[p] || []), ...m];
         }
       }

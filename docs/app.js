@@ -388,8 +388,8 @@ const FALLBACK_CONFIG = {
     }),
     gemini: fallbackProvider({
       label: "Google Gemini", group: "Google Gemini", company: "Google", color: "#4796e3",
-      description: "Google's Gemini family — multimodal models with big context (Flash/Pro). +5,000 credits per use; your own Google key needed.",
-      models: ["gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-3.5-flash",
+      description: "Google's Gemini family — Carbon/Neon/Helium/Hydrogen (Antigravity models) plus Flash/Pro. API key required in Spark Terminal — add your own Google key, your key pays. +5,000 credits per use.",
+      models: ["gemini-4-carbon", "gemini-4-neon", "gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-3.5-flash",
         "gemini-2.5-pro", "gemini-2.5-flash"],
       creditSurcharge: 5000,
     }),
@@ -407,7 +407,7 @@ const FALLBACK_CONFIG = {
     openrouter: fallbackProvider({
       label: "OpenRouter", group: "OpenRouter", company: "OpenRouter", color: "#8b5cf6",
       description: "OpenRouter — one key routing to many hosted open models. Normal credit counting (GPT-OSS/Grok/Muse surcharges still apply by model); your own OpenRouter key needed.",
-      models: ["openai/gpt-oss-20b:free", "anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6", "anthropic/claude-fable-5.2", "anthropic/claude-haiku-5.5"],
+      models: ["openai/gpt-oss-20b:free", "anthropic/claude-opus-5.6", "anthropic/claude-sonnet-5.6", "anthropic/claude-fable-5.2", "anthropic/claude-haiku-5.5", "mistralai/mistral-5-flash"],
     }),
     ollama: fallbackProvider({
       label: "Ollama (local)", group: "Ollama local", company: "Ollama", color: "#c9d1d9",
