@@ -1012,7 +1012,7 @@ test("early-access unlock is a modal with lock badge and feedback link, no windo
   assert.match(indexHtml, /id="early-access-key" type="password"/, "key entry is masked");
   assert.match(appJs, /openEarlyAccessDialog/, "blocked send / locked pick opens the modal");
   assert.match(appJs, /fetch\("\/api\/early-access"/, "modal posts the key to the unlock endpoint");
-  assert.match(appJs, /🔒 \$\{model\} · early access/, "locked picker row shows lock + early access");
+  assert.match(appJs, /🔒 \$\{displayModel\} · early access/, "locked picker row shows lock + early access");
   assert.match(appJs, /early-access-badge/, "early access badge rendered when locked");
   assert.match(styles, /\.early-access-badge\{/, "badge is styled");
   assert.match(indexHtml, /id="feedback-link" href="https:\/\/github\.com\/howarthjakob4-prog\/spark-terminal\/issues"/,

@@ -311,3 +311,17 @@ dialog h2{margin:23px 0 8px;font-size:24px;letter-spacing:-.7px}dialog>p{color:#
 .early-access-actions button:disabled{opacity:.55;cursor:wait}
 #feedback-link,.dialog-note a{color:#7fd0ff;text-decoration:none}
 #feedback-link:hover,.dialog-note a:hover{text-decoration:underline}
+
+/* Jakob tweak 2027-01-01: sidebar readable, less cramped */
+.sidebar{width:312px;flex-basis:312px;padding:18px 16px;gap:14px}
+.brand{font-size:17px}.nav-item{min-height:46px;font-size:15px;padding:0 14px}
+.recent-text strong{font-size:13.5px}.recent-text small{font-size:11.5px;line-height:1.45}
+.apex-card,.judge-card,.usage-card{padding:15px}
+.apex-card p,.judge-card p{font-size:12.5px;line-height:1.65;color:#c2d6e8}
+.card-heading{font-size:12px;letter-spacing:.08em}
+#apex-badge,#auto-status{font-size:9.5px;padding:3px 8px}
+.usage-card label{font-size:12.5px}.settings-row{font-size:14px;padding:10px 4px}
+.settings-row small{font-size:11px}.profile strong{font-size:13px}.profile small{font-size:11.5px}
+.workspace-row{font-size:14px;padding:11px 12px}.workspace-row small{font-size:11px}
+.model-select-wrap select{font-size:12.5px;max-width:260px}
+@media(max-width:980px){.sidebar{width:288px;flex-basis:288px}}

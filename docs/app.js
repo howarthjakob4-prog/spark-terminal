@@ -188,7 +188,7 @@ function updateProvider() {
       : provider.local ? "Local · no key needed"
       : provider.available ? "Your API key connected — your key pays" : "API key required in Spark Terminal — add your own key; your key pays, listing is not access";
     const text = document.createElement("span");
-    text.textContent = `${provider.company || provider.label} · ${model} — ${provider.description || ""}${credit ? ` (${credit} per use)` : ""} · ${access}`;
+    text.textContent = `${provider.company || provider.label} · ${isApexMini(providerId) ? "Apex Mini 5.5" : model} — ${provider.description || ""}${credit ? ` (${credit} per use)` : ""} · ${access}`;
     info.replaceChildren(providerBadge(provider), ...(miniLocked ? [earlyAccessBadge()] : []), text);
     info.title = "Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting.";
   }
@@ -548,10 +548,11 @@ function rebuildModelSelect() {
       const route = providerId === "openrouter" || providerId === "gpt-oss"
         ? " · via OpenRouter" : "";
       const miniLocked = isApexMini(providerId) && earlyAccessLocked();
+      const displayModel = isApexMini(providerId) ? "Apex Mini 5.5" : model;
       option.textContent = miniLocked
-        ? `🔒 ${model} · early access`
+        ? `🔒 ${displayModel} · early access`
         : isApexMini(providerId)
-        ? `${model} · early access unlocked`
+        ? `${displayModel} · early access unlocked`
         : provider.private && provider.disabled
         ? `${model} · Disabled by owner`
         : provider.private && provider.locked
