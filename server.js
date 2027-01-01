@@ -2,6 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
+const crypto = require("node:crypto");
 const { DECISION_MODEL, askDecision, disabledDecision } = require("./decision");
 
 const ROOT = __dirname;
@@ -183,6 +184,18 @@ function creditSurchargeFor(provider, model) {
   return 0;
 }
 const APEX_PROVIDER = "ferrum-apex";
+const APEX_MINI_PROVIDER = "ferrum-apex-mini";
+// Early-access unlock: only SHA-256 hashes ship, never plain keys.
+// Holder labels identify who a key was issued to for Jakob's review.
+const EARLY_ACCESS_KEY_HASHES = {
+  "0cc92367ba8b4f6cb82fcdb1c181ed4661041d0e686bf2c36fb2cef7308ca459": "Anir Darrazi",
+};
+function earlyAccessHolder(key) {
+  if (typeof key !== "string") return "";
+  const hash = crypto.createHash("sha256").update(key.trim()).digest("hex");
+  return EARLY_ACCESS_KEY_HASHES[hash] || "";
+}
+const APEX_MINI_LOCKED_MESSAGE = "Apex Mini 5.5 model picker is early access. Enter your early-access key in Settings to unlock it. Everyone else keeps normal Spark Terminal access.";
 const APEX_DISABLED_MESSAGE =
   "Ferrum Apex 6.1 is disabled by the owner (kill switch). It stays off until Jakob runs /apex enable.";
 const APEX_LOCKED_MESSAGE =
@@ -637,6 +650,7 @@ function createSparkServer({
     dailyLimit,
     usage: { day: usageDay, requests: 0, tokens: 0, estimatedTokens: 0, surchargeCredits: 0 },
     apexDisabled: false,
+    earlyAccess: { unlocked: false, holder: "" },
   };
 
   try {
@@ -734,6 +748,7 @@ function createSparkServer({
         dailyLimit,
         usage: { day: usageDay, requests: requestCount, tokens: tokensUsed, estimatedTokens: estimatedTokensUsed, surchargeCredits: surchargeCreditsUsed },
         apexDisabled: loaded.apexDisabled === true,
+        earlyAccess: { unlocked: loaded.earlyAccess?.unlocked === true, holder: typeof loaded.earlyAccess?.holder === "string" ? loaded.earlyAccess.holder.slice(0,80) : "" },
       };
       if (!storedConfig.gateway.baseUrl) storedConfig.models[GATEWAY_PROVIDER] = [];
     }
@@ -776,6 +791,19 @@ function createSparkServer({
     return { day: usageDay, requests: requestCount, tokens: tokensUsed, estimatedTokens: estimatedTokensUsed, surchargeCredits: surchargeCreditsUsed, limit: dailyLimit };
   }
 
+  function logFeedback(entry) {
+    // Local-only feedback for Jakob review: model, tokens, errors.
+    // Never logs prompt/reply content, keys, or private user data.
+    try {
+      fs.mkdirSync(configDirectory, { recursive: true, mode: 0o700 });
+      const logPath = path.join(configDirectory, "feedback.jsonl");
+      fs.appendFileSync(logPath, JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n", { mode: 0o600 });
+      fs.chmodSync(logPath, 0o600);
+    } catch { /* feedback must not break chat */ }
+  }
+  function earlyAccessStatus() {
+    return { unlocked: storedConfig.earlyAccess?.unlocked === true, holder: storedConfig.earlyAccess?.holder || "", provider: APEX_MINI_PROVIDER };
+  }
   function auditApex(command, result) {
     try {
       fs.mkdirSync(configDirectory, { recursive: true, mode: 0o700 });
@@ -844,10 +872,22 @@ function createSparkServer({
     const url = new URL(request.url, "http://localhost");
     if (request.method === "GET" && url.pathname === "/api/config") {
       await refreshGlobalApex();
-      sendJson(response, 200, { providers: getProviderStatus(), usage: getUsage(), decision: decisionStatus() });
+      sendJson(response, 200, { providers: getProviderStatus(), usage: getUsage(), decision: decisionStatus(), earlyAccess: earlyAccessStatus() });
       return;
     }
 
+    if (request.method === "POST" && url.pathname === "/api/early-access") {
+      try {
+        const body = await readJson(request);
+        const holder = earlyAccessHolder(body.key);
+        if (!holder) { sendJson(response, 403, { error: "That early-access key is not valid.", earlyAccess: earlyAccessStatus() }); return; }
+        storedConfig.earlyAccess = { unlocked: true, holder };
+        saveConfig();
+        logFeedback({ type: "early_access_unlock", provider: APEX_MINI_PROVIDER, holder });
+        sendJson(response, 200, { earlyAccess: earlyAccessStatus(), providers: getProviderStatus() });
+      } catch (error) { sendJson(response, error.status || 400, { error: error.message }); }
+      return;
+    }
     if (request.method === "POST" && url.pathname === "/api/settings") {
       try {
         const body = await readJson(request);
@@ -1014,6 +1054,7 @@ function createSparkServer({
         const decision = await askDecision(text, apiKey, fetchImpl);
         sendJson(response, 200, { decision });
       } catch (error) {
+        try { logFeedback({ type: "error", error: String(error.message || "failed").slice(0,200) }); } catch {}
         const status = error.status && error.status >= 400 && error.status < 600 ? error.status : 502;
         sendJson(response, status, {
           error: status === 502 && error.name === "TimeoutError"
@@ -1144,6 +1185,11 @@ function createSparkServer({
           sendJson(response, 503, { error: APEX_LOCKED_MESSAGE, usage: getUsage() });
           return;
         }
+        if (provider === APEX_MINI_PROVIDER && storedConfig.earlyAccess?.unlocked !== true) {
+          logFeedback({ type: "early_access_blocked", provider, model });
+          sendJson(response, 403, { error: APEX_MINI_LOCKED_MESSAGE, usage: getUsage(), earlyAccess: earlyAccessStatus() });
+          return;
+        }
         if (PROVIDERS[provider].media) {
           sendJson(response, 503, {
             error: "Media generation — needs your Meta key, not wired to chat. Muse Image/Video use separate Meta endpoints; Spark does not fake generation.",
@@ -1187,6 +1233,7 @@ function createSparkServer({
           saveConfig();
         }
         reservation = 0;
+        logFeedback({ type: "chat", provider, model, tokens: result.tokens, tokensEstimated: Boolean(result.tokensEstimated), holder: storedConfig.earlyAccess?.holder || "" });
         sendJson(response, 200, {
           text: result.text, model,
           tokens: result.tokens + creditSurcharge,
@@ -1197,6 +1244,7 @@ function createSparkServer({
         });
       } catch (error) {
         if (reservation && reservationDay === getDayKey(now())) tokensReserved -= reservation;
+        try { logFeedback({ type: "error", error: String(error.message || "failed").slice(0,200) }); } catch {}
         const status = error.status && error.status >= 400 && error.status < 600 ? error.status : 502;
         sendJson(response, status, {
           error: status === 502 && error.name === "TimeoutError"
@@ -1354,4 +1402,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createSparkServer, PROVIDERS, PROVIDER_INFO, DEFAULT_MODELS, normalizeGatewayBase, gatewayUrl, creditSurchargeFor, MODEL_CREDIT_SURCHARGE, GROK_CREDIT_SURCHARGE, MUSE_CREDIT_SURCHARGE };
+module.exports = { createSparkServer, PROVIDERS, PROVIDER_INFO, DEFAULT_MODELS, normalizeGatewayBase, gatewayUrl, creditSurchargeFor, earlyAccessHolder, MODEL_CREDIT_SURCHARGE, GROK_CREDIT_SURCHARGE, MUSE_CREDIT_SURCHARGE };

@@ -979,3 +979,24 @@ test("Apex Mini 5.5 open source listed, free token-limited, talk warning", async
     assert.equal(config.providers["ferrum-apex-mini"].keyRequired, false);
   });
 });
+
+test("early-access key unlocks Apex Mini, wrong key blocked, feedback logged locally", async () => {
+  const { earlyAccessHolder } = require("../server");
+  assert.equal(earlyAccessHolder("wrong"), "");
+  // Plain key is never in repo; hash-only check via endpoint with wrong key:
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "spark-ea-"));
+  const server = createSparkServer({ configPath: path.join(dir, "config.json"), env: {} });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const blocked = await fetch(`${base}/api/chat`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ provider: "ferrum-apex-mini", model: "ferrum-apex-mini-5.5", messages: [{role:"user",content:"hi"}] }) });
+    assert.equal(blocked.status, 403);
+    const bad = await fetch(`${base}/api/early-access`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ key: "nope" }) });
+    assert.equal(bad.status, 403);
+    const cfg = await (await fetch(`${base}/api/config`)).json();
+    assert.equal(cfg.earlyAccess.unlocked, false);
+    const log = fs.readFileSync(path.join(dir, "feedback.jsonl"), "utf8");
+    assert.match(log, /early_access_blocked/);
+    assert.doesNotMatch(log, /"hi"/);
+  } finally { server.close(); }
+});

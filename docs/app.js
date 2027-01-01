@@ -687,6 +687,14 @@ async function sendPrompt(value) {
       responseMessage.message.remove();
       addMessage("assistant", result.error || "Something went wrong.", { error: true });
       if (result.usage) renderUsage(result.usage);
+      if (response.status === 403 && result.earlyAccess) {
+        const key = window.prompt("Apex Mini 5.5 is early access. Enter your early-access key to unlock the model picker:");
+        if (key) {
+          const unlock = await fetch("/api/early-access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
+          const unlockResult = await unlock.json();
+          addMessage("assistant", unlock.ok ? `Early access unlocked for ${unlockResult.earlyAccess.holder}. Send your message again.` : (unlockResult.error || "That key did not work."), { error: !unlock.ok });
+        }
+      }
       if (response.status === 503 && selection.providerId !== "ferrum-apex") helpDialog.showModal();
       return;
     }
