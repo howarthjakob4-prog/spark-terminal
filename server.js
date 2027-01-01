@@ -18,6 +18,14 @@ const PROVIDERS = {
     private: true,
     contained: true,
   },
+  "ferrum-apex-mini": {
+    label: "Ferrum Apex Mini 5.5 · Open Source",
+    group: "Ferrum",
+    // Jakob's open model: MIT, grab it on kaggle.com, run locally
+    // (Ollama route). Free testing, token usage limit applies.
+    // Warning: talk side is rough, not finished yet.
+    local: true,
+  },
   openai: {
     label: "OpenAI",
     group: "OpenAI GPT",
@@ -124,6 +132,8 @@ const PROVIDERS = {
 const PROVIDER_INFO = {
   "ferrum-apex": { company: "Ferrum", color: "#d4a017", badge: "Ferrum",
     description: "Ferrum's own contained model — private and locked until r12 scoring + Jakob's verdict. Weights never ship; no user key." },
+  "ferrum-apex-mini": { company: "Ferrum", color: "#d4a017", badge: "Ferrum",
+    description: "Apex Mini 5.5 — Ferrum's open-source model (MIT), grab it on kaggle.com and run it locally. Free testing with a token usage limit. Warning: it might not talk well yet, the talk side is not finished." },
   openai: { company: "OpenAI", color: "#10a37f", badge: "OpenAI",
     description: "OpenAI's GPT family — frontier reasoning, coding and agents (Astra/Sol/Terra/Luna). Normal credit counting; your own paid OpenAI key needed — listing is not access." },
   anthropic: { company: "Anthropic", color: "#d97757", badge: "Anthropic",
@@ -218,7 +228,7 @@ function apexEndpoint(env = process.env) {
 // ids are deprecated and Google routes them to newer models
 // (2.5-pro -> 3.8-flash, 2.5-flash -> 3.5-flash-lite) from
 // 2026-12-01, billed at the target model's rates.
-const CATALOG_VERSION = 8;
+const CATALOG_VERSION = 9;
 // Models added in catalog v2. Existing v1 installs gain only these
 // on migration, so earlier user removals keep sticking.
 // Grok ids verified Dec 2026 (xAI models page via Dec 13-15 checks):
@@ -243,6 +253,9 @@ const CATALOG_VERSION = 8;
 // gemini-4-hydrogen $1.50/$7.50. Mistral 5 Flash verified Dec 17 2026 public
 // preview, mistralai/mistral-5-flash via OpenRouter, user key pays.
 // GPT-Ada deliberately excluded: partner-only, cannot release to repo.
+const CATALOG_V9_ADDITIONS = {
+  "ferrum-apex-mini": ["ferrum-apex-mini-5.5"],
+};
 const CATALOG_V8_ADDITIONS = {
   gemini: ["gemini-4-carbon", "gemini-4-neon", "gemini-helium", "gemini-4-hydrogen"],
   openrouter: ["mistralai/mistral-5-flash"],
@@ -291,6 +304,7 @@ const CATALOG_V2_ADDITIONS = {
 };
 const DEFAULT_MODELS = {
   "ferrum-apex": ["ferrum-apex-6.1-4b"],
+  "ferrum-apex-mini": [...CATALOG_V9_ADDITIONS["ferrum-apex-mini"]],
   openai: [
     "gpt-6.3-astra",
     "gpt-6.2-astra",
@@ -494,7 +508,7 @@ function readJson(request) {
 }
 
 function extractText(provider, data) {
-  if (provider === "ollama") {
+  if (provider === "ollama" || provider === "ferrum-apex-mini") {
     return typeof data.message?.content === "string" ? data.message.content : "";
   }
   if (provider !== "anthropic") {
@@ -531,7 +545,7 @@ async function callProvider(provider, model, messages, apiKey, maxOutputTokens, 
     const baseUrl = (env.MUSE_INFERENCE_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
     endpoint = gatewayUrl(baseUrl, "chat/completions");
     payload = { model, messages, temperature: 0.7, max_tokens: maxOutputTokens };
-  } else if (provider === "ollama") {
+  } else if (provider === "ollama" || provider === "ferrum-apex-mini") {
     const baseUrl = (env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/+$/, "");
     endpoint = `${baseUrl}/api/chat`;
     payload = { model, messages, stream: false, options: { num_predict: maxOutputTokens } };
@@ -580,7 +594,7 @@ async function callProvider(provider, model, messages, apiKey, maxOutputTokens, 
   // provider reports none, count a labeled estimate instead of
   // failing or metering zero. This is budget metering only — not
   // billing, and no Embers conversion is invented.
-  const reportedUsage = provider === "ollama"
+  const reportedUsage = provider === "ollama" || provider === "ferrum-apex-mini"
     ? Number(data.prompt_eval_count) + Number(data.eval_count)
     : provider === "anthropic"
       ? Number(data.usage?.input_tokens) + Number(data.usage?.output_tokens)
@@ -681,6 +695,11 @@ function createSparkServer({
       }
       if (savedCatalogVersion >= 1 && savedCatalogVersion < 8) {
         for (const [p, m] of Object.entries(CATALOG_V8_ADDITIONS)) {
+          catalogAdditions[p] = [...(catalogAdditions[p] || []), ...m];
+        }
+      }
+      if (savedCatalogVersion >= 1 && savedCatalogVersion < 9) {
+        for (const [p, m] of Object.entries(CATALOG_V9_ADDITIONS)) {
           catalogAdditions[p] = [...(catalogAdditions[p] || []), ...m];
         }
       }

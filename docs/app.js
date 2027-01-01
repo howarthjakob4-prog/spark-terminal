@@ -347,6 +347,11 @@ const FALLBACK_CONFIG = {
       description: "Ferrum's own contained model — private and locked until r12 scoring + Jakob's verdict. Weights never ship; no user key.",
       models: ["ferrum-apex-6.1-4b"], isPrivate: true, locked: true,
     }),
+    "ferrum-apex-mini": fallbackProvider({
+      label: "Ferrum Apex Mini 5.5 · Open Source", group: "Ferrum", company: "Ferrum", color: "#d4a017",
+      description: "Apex Mini 5.5 — Ferrum's open-source model (MIT), grab it on kaggle.com and run it locally. Free testing with a token usage limit. Warning: it might not talk well yet, the talk side is not finished.",
+      models: ["ferrum-apex-mini-5.5"], local: true, available: true,
+    }),
     openai: fallbackProvider({
       label: "OpenAI", group: "OpenAI GPT", company: "OpenAI", color: "#10a37f",
       description: "OpenAI's GPT family — frontier reasoning, coding and agents (Astra/Sol/Terra/Luna). Normal credit counting; your own paid OpenAI key needed — listing is not access.",
@@ -431,16 +436,66 @@ function renderFallbackConfig() {
   updateProvider();
 }
 
+// Picker categories are by model FAMILY (Jakob, 2026-12-24) so people
+// can tell which model is where: Opus models under Claude Opus, GPT
+// models in the OpenAI GPT area, Gemini with Gemini, and so on —
+// including the OpenRouter-routed copies, which keep a "via
+// OpenRouter" label so the key that pays stays clear. This is
+// display grouping only: the option value still carries the real
+// provider, so routing and key-gating are unchanged. Local models
+// stay in their existing local categories and are never moved into
+// a hosted family group.
+const MODEL_CATEGORY_ORDER = [
+  "Ferrum",
+  "Claude Opus", "Claude Sonnet", "Claude Fable", "Claude Haiku",
+  "OpenAI GPT", "GPT-OSS",
+  "Google Gemini",
+  "Meta Muse", "Meta Muse Media",
+  "xAI Grok", "DeepSeek", "Mistral",
+  "Meta Muse Glimmer (local)", "Ollama local",
+  "Custom Gateway",
+];
+function modelCategory(providerId, provider, model) {
+  // Local models stay in their local categories, whatever their name.
+  if (provider.local) return provider.group || provider.label;
+  if (providerId === "ferrum-apex") return "Ferrum";
+  if (providerId === "gateway") return "Custom Gateway";
+  const name = String(model).toLowerCase().split("/").pop();
+  if (name.includes("opus")) return "Claude Opus";
+  if (name.includes("sonnet")) return "Claude Sonnet";
+  if (name.includes("fable")) return "Claude Fable";
+  if (name.includes("haiku")) return "Claude Haiku";
+  if (name.includes("gpt-oss")) return "GPT-OSS";
+  if (/^gpt[-.]/.test(name) || name.startsWith("gpt4")) return "OpenAI GPT";
+  if (name.includes("gemini")) return "Google Gemini";
+  if (name.startsWith("muse-image") || name.startsWith("muse-video")) return "Meta Muse Media";
+  if (name.startsWith("muse-")) return "Meta Muse";
+  if (name.startsWith("grok")) return "xAI Grok";
+  if (name.includes("deepseek")) return "DeepSeek";
+  if (name.includes("mistral")) return "Mistral";
+  // Anything unrecognized (e.g. a model the user added by hand)
+  // stays under its provider's group — nothing disappears.
+  return provider.group || provider.label;
+}
+
 function rebuildModelSelect() {
   const previous = modelSelect.dataset.userSelected ? modelSelect.value : "";
   modelSelect.replaceChildren();
   let firstAvailable;
+  const categories = new Map();
+  const categoryGroup = (label) => {
+    if (!categories.has(label)) {
+      const group = document.createElement("optgroup");
+      group.label = label;
+      categories.set(label, group);
+    }
+    return categories.get(label);
+  };
   for (const providerId of PROVIDER_ORDER) {
     const provider = config.providers[providerId];
     if (!provider) continue;
-    const group = document.createElement("optgroup");
-    group.label = provider.group || provider.label;
     if (provider.models.length === 0) {
+      const group = categoryGroup(modelCategory(providerId, provider, ""));
       const option = document.createElement("option");
       option.value = `${providerId}::`;
       option.textContent = provider.gateway
@@ -452,6 +507,10 @@ function rebuildModelSelect() {
     for (const model of provider.models) {
       const option = document.createElement("option");
       option.value = `${providerId}::${model}`;
+      // Family grouping mixes routes, so name the route when the
+      // model runs through OpenRouter instead of its home provider.
+      const route = providerId === "openrouter" || providerId === "gpt-oss"
+        ? " · via OpenRouter" : "";
       option.textContent = provider.private && provider.disabled
         ? `${model} · Disabled by owner`
         : provider.private && provider.locked
@@ -461,15 +520,21 @@ function rebuildModelSelect() {
             : provider.media
               ? `${model} · media generation — needs Meta key, not wired to chat${surchargeBadge(provider, model)}`
               : !provider.available && !provider.local
-                ? `${model} · key needed${surchargeBadge(provider, model)}`
-                : `${model}${surchargeBadge(provider, model)}`;
+                ? `${model}${route} · key needed${surchargeBadge(provider, model)}`
+                : `${model}${route}${surchargeBadge(provider, model)}`;
       option.disabled = !provider.available;
       if (provider.description) option.title = `${provider.company || provider.label} — ${provider.description}`;
-      group.append(option);
+      categoryGroup(modelCategory(providerId, provider, model)).append(option);
       // Apex is private and never the default selection.
       if (provider.available && !provider.private && !firstAvailable) firstAvailable = option.value;
     }
-    modelSelect.append(group);
+  }
+  for (const label of MODEL_CATEGORY_ORDER) {
+    if (categories.has(label)) modelSelect.append(categories.get(label));
+  }
+  // Any category outside the known order (hand-added models) follows.
+  for (const [label, group] of categories) {
+    if (!MODEL_CATEGORY_ORDER.includes(label)) modelSelect.append(group);
   }
   const stillAvailable = [...modelSelect.options].some(
     (option) => option.value === previous && !option.disabled,

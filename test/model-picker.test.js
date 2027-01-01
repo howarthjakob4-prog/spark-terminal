@@ -56,10 +56,10 @@ test("picker catalog lists all GPT and Claude models, grouped, key-gated", async
   await withServer({ env: {} }, async (baseUrl) => {
     const config = await (await fetch(`${baseUrl}/api/config`)).json();
     assert.deepEqual(Object.keys(config.providers),
-      ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "meta-glimmer", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"]);
+      ["ferrum-apex", "ferrum-apex-mini", "openai", "anthropic", "meta", "meta-media", "meta-glimmer", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"]);
     assert.deepEqual(
       Object.values(config.providers).map((provider) => provider.group),
-      ["Ferrum", "OpenAI GPT", "Claude", "Meta Muse", "Meta Muse Media", "Meta Muse Glimmer (local)", "xAI Grok", "Google Gemini", "DeepSeek", "GPT-OSS", "OpenRouter", "Ollama local", "Custom Gateway"],
+      ["Ferrum", "Ferrum", "OpenAI GPT", "Claude", "Meta Muse", "Meta Muse Media", "Meta Muse Glimmer (local)", "xAI Grok", "Google Gemini", "DeepSeek", "GPT-OSS", "OpenRouter", "Ollama local", "Custom Gateway"],
     );
     assert.deepEqual(config.providers.meta.models, MUSE_MODELS);
     assert.equal(config.providers.meta.available, false, "no Meta key: Muse key needed");
@@ -770,7 +770,7 @@ test("v4 installs gain DeepSeek once; removals stick", async () => {
 });
 
 test("every family has company badge, description, no logo marks; affiliation warning visible", async () => {
-  const families = ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "meta-glimmer",
+  const families = ["ferrum-apex", "ferrum-apex-mini", "openai", "anthropic", "meta", "meta-media", "meta-glimmer",
     "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"];
   for (const id of families) {
     assert.ok(PROVIDER_INFO[id]?.company, `${id} company`);
@@ -934,7 +934,7 @@ test("static/Android fallback picker lists every provider and model, not only Op
         `fallback lists ${providerId} model ${model}`);
     }
   }
-  for (const group of ["Ferrum", "OpenAI GPT", "Claude", "Meta Muse", "Meta Muse Media",
+  for (const group of ["Ferrum", "Ferrum", "OpenAI GPT", "Claude", "Meta Muse", "Meta Muse Media",
     "Meta Muse Glimmer (local)", "xAI Grok", "Google Gemini", "DeepSeek", "GPT-OSS",
     "OpenRouter", "Ollama local", "Custom Gateway"]) {
     assert.ok(appJs.includes(`group: "${group}"`), `fallback group ${group}`);
@@ -946,4 +946,36 @@ test("static/Android fallback picker lists every provider and model, not only Op
     assert.equal(fs.readFileSync(path.join(root, copy, "index.html"), "utf8"), indexHtml,
       `${copy}/index.html in sync with public/index.html`);
   }
+});
+
+test("picker groups models by family; local models stay in local categories", () => {
+  // Jakob, 2026-12-24: Opus models under an Opus category, GPT in
+  // the GPT area, Gemini with Gemini — display grouping only, the
+  // option value still carries the real provider for routing/keys.
+  const root = path.join(__dirname, "..");
+  const appJs = fs.readFileSync(path.join(root, "public", "app.js"), "utf8");
+  for (const category of ["Claude Opus", "Claude Sonnet", "Claude Fable", "Claude Haiku",
+    "OpenAI GPT", "GPT-OSS", "Google Gemini", "Meta Muse", "Meta Muse Media",
+    "xAI Grok", "DeepSeek", "Mistral",
+    "Meta Muse Glimmer (local)", "Ollama local", "Custom Gateway"]) {
+    assert.ok(appJs.includes(`"${category}"`), `picker category ${category}`);
+  }
+  assert.match(appJs, /if \(provider\.local\) return provider\.group/,
+    "local models stay in their existing local categories");
+  assert.match(appJs, /via OpenRouter/,
+    "OpenRouter-routed copies keep their route label inside a family");
+});
+
+test("Apex Mini 5.5 open source listed, free token-limited, talk warning", async () => {
+  assert.deepEqual(DEFAULT_MODELS["ferrum-apex-mini"], ["ferrum-apex-mini-5.5"]);
+  assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /open-source.*MIT.*kaggle\.com/i);
+  assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /token usage limit/);
+  assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /might not talk well/);
+  const total = Object.values(DEFAULT_MODELS).flat().length;
+  assert.equal(total, 65, "64-model picker + Apex Mini 5.5");
+  await withServer({ env: {} }, async (baseUrl) => {
+    const config = await (await fetch(`${baseUrl}/api/config`)).json();
+    assert.equal(config.providers["ferrum-apex-mini"].local, true);
+    assert.equal(config.providers["ferrum-apex-mini"].keyRequired, false);
+  });
 });
