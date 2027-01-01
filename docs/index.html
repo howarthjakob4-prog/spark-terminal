@@ -17,7 +17,21 @@ h2{font-size:32px;margin:48px 0 12px}details{background:#0a1528;border:1px solid
 .status{border-left:6px solid #22c55e}.status li{margin:8px 0}.muted{color:#93a9c9;font-size:14px}code{background:#0f2038;padding:2px 7px;border-radius:6px;word-break:break-all}
 footer{color:#93a9c9;border-top:1px solid #17345c;margin-top:48px}
 @media(max-width:640px){.hero{padding:36px 8px 24px}header,main,footer{padding:18px}}
-</style></head><body>
+
+body{overflow-x:hidden}body::before{content:"";position:fixed;inset:0;background:radial-gradient(600px 400px at 20% 0%,rgba(56,189,248,.25),transparent),radial-gradient(600px 400px at 90% 20%,rgba(2,132,199,.18),transparent);animation:drift 12s ease-in-out infinite alternate;pointer-events:none}
+@keyframes drift{to{transform:translateY(40px) scale(1.05)}}
+.hero h1{background:linear-gradient(90deg,#fff,#38bdf8,#fff);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+@keyframes shine{to{background-position:200%}}
+.badge{animation:pulse 2.5s infinite}@keyframes pulse{50%{box-shadow:0 0 24px rgba(56,189,248,.7)}}
+.btn{transition:.25s}.btn:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(56,189,248,.45)}
+.card,details{transition:.3s}.card:hover,details:hover{transform:translateY(-5px);border-color:#38bdf8;box-shadow:0 16px 40px rgba(2,132,199,.35)}
+.reveal{opacity:0;transform:translateY(28px);transition:.7s}.reveal.in{opacity:1;transform:none}
+.term{max-width:680px;margin:28px auto;text-align:left;background:#020617;border:1px solid #24507e;border-radius:14px;padding:18px;font-family:ui-monospace,monospace;color:#7dd3fc;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.cursor{display:inline-block;width:9px;height:18px;background:#38bdf8;vertical-align:-3px;animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.stars{position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 10% 20%,#fff,transparent),radial-gradient(2px 2px at 80% 10%,#7dd3fc,transparent),radial-gradient(2px 2px at 60% 70%,#fff,transparent),radial-gradient(2px 2px at 30% 85%,#38bdf8,transparent);animation:twinkle 4s ease-in-out infinite alternate}
+@keyframes twinkle{from{opacity:.3}to{opacity:.9}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style></head><body><div class="stars"></div>
 <header><nav><a class="brand" href="./">✳ spark<span>terminal</span></a>
 <div class="links"><a href="#download">Download</a><a href="#features">Features</a><a href="#qa">Q&amp;A</a><a href="#status">Maintenance</a></div></nav></header>
 <main>
@@ -26,22 +40,22 @@ footer{color:#93a9c9;border-top:1px solid #17345c;margin-top:48px}
 <p>Spark Terminal is Ferrum's local AI workbench. Pick a model, bring your own API key, and build — your key stays on your computer and your account pays only for what you use.</p>
 <a class="btn" href="https://github.com/howarthjakob4-prog/spark-terminal">⬇ Download Spark Terminal</a>
 <a class="btn alt" href="https://github.com/howarthjakob4-prog/spark-terminal/releases">Releases</a>
-<p class="muted">Free to download. Hosted models need your own provider key. Local models need no key.</p></section>
-<section id="features"><h2>What's inside</h2><div class="grid">
-<div class="card"><h3>🧩 65-model picker</h3><p>Models grouped by family. Listing a model is not access — your own key and account decide what runs.</p></div>
-<div class="card"><h3>🔒 Apex Mini 5.5 early access</h3><p>Ferrum's open-source model (MIT, on kaggle.com). Free token-limited testing for early-access key holders. Fair warning: it might not talk well yet.</p></div>
-<div class="card"><h3>🔑 Your keys stay yours</h3><p>API keys saved on your device only, never returned to the browser, never shared.</p></div>
-<div class="card"><h3>🎮 Game Studio</h3><p>Generate or fix a small HTML game and preview it in a sandbox that cannot touch your keys.</p></div>
-<div class="card"><h3>🛡 Apex 6.1 stays contained</h3><p>Locked, contained, server-side only. Testing by welcome ticket and Jakob's review — no weights handed out.</p></div>
-<div class="card"><h3>📊 Token budget</h3><p>One daily Spark-token budget across every provider. Resets midnight UTC.</p></div>
+<div class="term">$ <span id="typed"></span><span class="cursor"></span></div><p class="muted">Free to download. Hosted models need your own provider key. Local models need no key.</p></section>
+<section class="reveal" id="features"><h2>What's inside</h2><div class="grid">
+<div class="card reveal"><h3>🧩 65-model picker</h3><p>Models grouped by family. Listing a model is not access — your own key and account decide what runs.</p></div>
+<div class="card reveal"><h3>🔒 Apex Mini 5.5 early access</h3><p>Ferrum's open-source model (MIT, on kaggle.com). Free token-limited testing for early-access key holders. Fair warning: it might not talk well yet.</p></div>
+<div class="card reveal"><h3>🔑 Your keys stay yours</h3><p>API keys saved on your device only, never returned to the browser, never shared.</p></div>
+<div class="card reveal"><h3>🎮 Game Studio</h3><p>Generate or fix a small HTML game and preview it in a sandbox that cannot touch your keys.</p></div>
+<div class="card reveal"><h3>🛡 Apex 6.1 stays contained</h3><p>Locked, contained, server-side only. Testing by welcome ticket and Jakob's review — no weights handed out.</p></div>
+<div class="card reveal"><h3>📊 Token budget</h3><p>One daily Spark-token budget across every provider. Resets midnight UTC.</p></div>
 </div></section>
-<section id="download"><h2>Download &amp; run</h2>
+<section class="reveal" id="download"><h2>Download &amp; run</h2>
 <p>Requires Node.js 20+. No package installation needed.</p>
 <p><code>git clone https://github.com/howarthjakob4-prog/spark-terminal</code></p>
 <p><code>cd spark-terminal &amp;&amp; npm start</code></p>
 <p>Open <code>http://127.0.0.1:4173</code>, go to Settings, add a key — or pick a local model, no key at all.</p>
 <a class="btn" href="https://github.com/howarthjakob4-prog/spark-terminal">Get it on GitHub</a></section>
-<section id="qa"><h2>Q&amp;A</h2>
+<section class="reveal" id="qa"><h2>Q&amp;A</h2>
 <details><summary>What is Spark Terminal?</summary><p>Ferrum's local AI workbench: agent manager, editor, 65-model picker, Game Studio, daily token budget. Runs on your computer.</p></details>
 <details><summary>Is it free?</summary><p>Download is free. Hosted models use your own provider key and that provider bills you. Local models run on your hardware, no key, no provider bill.</p></details>
 <details><summary>Do I need an API key?</summary><p>Only for hosted models. Local models need no key; listing one does not download it — pull it first.</p></details>
@@ -52,7 +66,7 @@ footer{color:#93a9c9;border-top:1px solid #17345c;margin-top:48px}
 <details><summary>Are keys and chats private?</summary><p>Keys on your device, owner-only, never returned to browser. Chats stay in your tab, sent only to the provider you pick.</p></details>
 <details><summary>Something broken?</summary><p>Feedback link in Terminal or GitHub issue. Model, steps, what happened. Suggestions welcome.</p></details>
 </section>
-<section id="status"><h2>Maintenance &amp; outages</h2>
+<section class="reveal" id="status"><h2>Maintenance &amp; outages</h2>
 <div class="card status"><h3>● Current status: Operational</h3><ul>
 <li><strong>January 1, 2027</strong> — Update live: 65 models + Apex Mini 5.5 early access. Tests 45/45.</li>
 <li><strong>Known issues:</strong> a few bugs being worked on; Apex Mini talking rough; Spark cloud agents Onyx, Rune, Talon in planned testing pause — full release is this year's project.</li>
@@ -60,4 +74,8 @@ footer{color:#93a9c9;border-top:1px solid #17345c;margin-top:48px}
 </ul><p class="muted">Terminal won't start? Check Node.js 20+, report error text on GitHub.</p></div></section>
 </main>
 <footer><p>Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Names belong to their owners, shown only to identify whose model you select.</p><p>© 2027 Ferrum · Spark Terminal</p></footer>
-</body></html>
+<script>
+const lines=["npm start","spark-terminal ready · 65 models","pick Apex Mini 5.5 · early access","your keys stay yours"];let li=0,ci=0,del=false;const el=document.getElementById('typed');
+function tick(){const t=lines[li];el.textContent=t.slice(0,ci);if(!del){ci++;if(ci>t.length){del=true;setTimeout(tick,1400);return}}else{ci--;if(ci==0){del=false;li=(li+1)%lines.length}}setTimeout(tick,del?28:62)}tick();
+const io=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting)x.target.classList.add('in')}),{threshold:.12});document.querySelectorAll('.reveal').forEach(x=>io.observe(x));
+</script></body></html>
