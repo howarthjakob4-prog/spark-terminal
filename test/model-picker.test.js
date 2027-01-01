@@ -1000,3 +1000,27 @@ test("early-access key unlocks Apex Mini, wrong key blocked, feedback logged loc
     assert.doesNotMatch(log, /"hi"/);
   } finally { server.close(); }
 });
+
+test("early-access unlock is a modal with lock badge and feedback link, no window.prompt", () => {
+  const root = path.join(__dirname, "..");
+  const appJs = fs.readFileSync(path.join(root, "public", "app.js"), "utf8");
+  const indexHtml = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
+  const styles = fs.readFileSync(path.join(root, "public", "styles.css"), "utf8");
+  assert.doesNotMatch(appJs, /window\.prompt/, "no browser prompt for the early-access key");
+  assert.match(indexHtml, /<dialog id="early-access-dialog"/, "proper modal dialog");
+  assert.match(indexHtml, /id="early-access-form"/);
+  assert.match(indexHtml, /id="early-access-key" type="password"/, "key entry is masked");
+  assert.match(appJs, /openEarlyAccessDialog/, "blocked send / locked pick opens the modal");
+  assert.match(appJs, /fetch\("\/api\/early-access"/, "modal posts the key to the unlock endpoint");
+  assert.match(appJs, /🔒 \$\{model\} · early access/, "locked picker row shows lock + early access");
+  assert.match(appJs, /early-access-badge/, "early access badge rendered when locked");
+  assert.match(styles, /\.early-access-badge\{/, "badge is styled");
+  assert.match(indexHtml, /id="feedback-link" href="https:\/\/github\.com\/howarthjakob4-prog\/spark-terminal\/issues"/,
+    "feedback link present");
+  assert.match(appJs, /"ferrum-apex", "ferrum-apex-mini"/, "Apex Mini row is in the picker order");
+  for (const copy of ["docs", "website"]) {
+    assert.equal(fs.readFileSync(path.join(root, copy, "app.js"), "utf8"), appJs, `${copy}/app.js in sync`);
+    assert.equal(fs.readFileSync(path.join(root, copy, "index.html"), "utf8"), indexHtml, `${copy}/index.html in sync`);
+    assert.equal(fs.readFileSync(path.join(root, copy, "styles.css"), "utf8"), styles, `${copy}/styles.css in sync`);
+  }
+});

@@ -295,3 +295,19 @@ dialog h2{margin:23px 0 8px;font-size:24px;letter-spacing:-.7px}dialog>p{color:#
 }
 @media(max-width:760px){.sidebar{width:218px;flex-basis:218px}}
 @media(max-width:560px){.sidebar{width:62px;flex-basis:62px}.topbar{padding-right:56px}}
+
+/* Apex Mini 5.5 early-access lock + unlock modal + feedback link */
+.early-access-badge{display:inline-flex;align-items:center;flex:0 0 auto;padding:2px 8px;border:1px solid rgba(212,160,23,.65);border-radius:999px;background:rgba(212,160,23,.12);color:#f0c94a;font-size:10px;font-weight:650;letter-spacing:.02em;line-height:1.5;white-space:nowrap}
+.model-info .early-access-badge{margin-top:1px}
+.early-access-form{display:grid;gap:8px;margin-top:14px}
+.early-access-form label{color:#a9bfd2;font-size:11px;font-weight:650}
+.early-access-form input{min-width:0;padding:10px;border:1px solid var(--border);border-radius:9px;outline:0;background:rgba(5,10,18,.55);color:#e8f2fb;font-size:12px}
+.early-access-form input:focus{border-color:rgba(240,201,74,.6)}
+.early-access-form .manager-status{margin:0}
+.early-access-form .manager-status.error{color:#eda194}
+.early-access-actions{display:grid;gap:7px}
+.early-access-actions .dialog-done{margin-top:0}
+.early-access-actions .subtle-button{padding:9px;border:1px solid var(--border);border-radius:11px;background:transparent;color:#b9cbdd;font-size:11px;cursor:pointer}
+.early-access-actions button:disabled{opacity:.55;cursor:wait}
+#feedback-link,.dialog-note a{color:#7fd0ff;text-decoration:none}
+#feedback-link:hover,.dialog-note a:hover{text-decoration:underline}

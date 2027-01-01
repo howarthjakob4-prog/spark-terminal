@@ -12,6 +12,10 @@ const setupNotice = document.querySelector("#setup-notice");
 const providerStatus = document.querySelector("#provider-status");
 const settingsStatus = document.querySelector("#settings-status");
 const helpDialog = document.querySelector("#help-dialog");
+const earlyAccessDialog = document.querySelector("#early-access-dialog");
+const earlyAccessForm = document.querySelector("#early-access-form");
+const earlyAccessKeyInput = document.querySelector("#early-access-key");
+const earlyAccessStatus = document.querySelector("#early-access-status");
 const keyList = document.querySelector("#key-list");
 const modelList = document.querySelector("#model-list");
 const managerStatus = document.querySelector("#manager-status");
@@ -63,6 +67,33 @@ function providerLabel(provider, text) {
     label.title = provider.description;
   }
   return label;
+}
+
+// Apex Mini 5.5 is early access: locked until the server confirms an
+// early-access key. The picker row shows a lock + "early access"
+// badge while locked; selecting it (or a blocked send) opens the
+// unlock modal instead of a browser prompt.
+function earlyAccessLocked() {
+  return config?.earlyAccess?.unlocked !== true;
+}
+function isApexMini(providerId) {
+  return providerId === "ferrum-apex-mini";
+}
+function earlyAccessBadge() {
+  const badge = document.createElement("span");
+  badge.className = "early-access-badge";
+  badge.textContent = "🔒 early access";
+  return badge;
+}
+function openEarlyAccessDialog(message = "") {
+  if (!earlyAccessDialog) return;
+  if (earlyAccessStatus) {
+    earlyAccessStatus.textContent = message;
+    earlyAccessStatus.classList.toggle("error", Boolean(message));
+  }
+  if (earlyAccessKeyInput) earlyAccessKeyInput.value = "";
+  if (!earlyAccessDialog.open) earlyAccessDialog.showModal();
+  earlyAccessKeyInput?.focus();
 }
 
 function surchargeBadge(provider, model) {
@@ -136,7 +167,9 @@ function updateProvider() {
   const provider = config?.providers?.[providerId];
   if (!provider) return;
   modelGlyph.replaceChildren(providerBadge(provider));
-  providerStatus.textContent = provider.private
+  const miniLocked = isApexMini(providerId) && earlyAccessLocked();
+  providerStatus.textContent = miniLocked ? "🔒 Early access · Locked"
+    : provider.private
     ? (provider.disabled ? "Disabled by owner" : provider.locked ? "Private · Locked" : "Private · Contained")
     : provider.gateway
       ? (provider.available ? "Custom Gateway" : provider.configured ? "Gateway · no models" : "Gateway · key needed")
@@ -147,14 +180,16 @@ function updateProvider() {
   const info = document.querySelector("#model-info");
   if (info) {
     const credit = surchargeBadge(provider, model).replace(/^ · /, "");
-    const access = provider.private
+    const access = miniLocked
+      ? "Early access · Locked — enter your early-access key to unlock"
+      : provider.private
       ? (provider.locked ? "Private · Locked" : "Private · Contained")
       : provider.media ? "Media generation · not wired to chat"
       : provider.local ? "Local · no key needed"
       : provider.available ? "Your API key connected — your key pays" : "API key required in Spark Terminal — add your own key; your key pays, listing is not access";
     const text = document.createElement("span");
     text.textContent = `${provider.company || provider.label} · ${model} — ${provider.description || ""}${credit ? ` (${credit} per use)` : ""} · ${access}`;
-    info.replaceChildren(providerBadge(provider), text);
+    info.replaceChildren(providerBadge(provider), ...(miniLocked ? [earlyAccessBadge()] : []), text);
     info.title = "Ferrum is not affiliated with or endorsed by OpenAI, Anthropic, xAI, Google, DeepSeek, Meta, or other model providers. Company and model names belong to their owners and are shown only to identify whose model you are selecting.";
   }
   const anyHostedProvider = Object.entries(config.providers)
@@ -315,7 +350,7 @@ function renderManager() {
   }
 }
 
-const PROVIDER_ORDER = ["ferrum-apex", "openai", "anthropic", "meta", "meta-media", "meta-glimmer", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"];
+const PROVIDER_ORDER = ["ferrum-apex", "ferrum-apex-mini", "openai", "anthropic", "meta", "meta-media", "meta-glimmer", "xai", "gemini", "deepseek", "gpt-oss", "openrouter", "ollama", "gateway"];
 
 // Full catalog fallback for the static website / Android shell, where
 // there is no local Spark server answering /api/config. Without this,
@@ -339,6 +374,7 @@ function fallbackProvider({ label, group, company, badge = company, color, descr
 }
 const FALLBACK_CONFIG = {
   offline: true,
+  earlyAccess: { unlocked: false, holder: "", provider: "ferrum-apex-mini" },
   usage: { tokens: 0, limit: 100000, estimatedTokens: 0, surchargeCredits: 0 },
   decision: null,
   providers: {
@@ -511,7 +547,12 @@ function rebuildModelSelect() {
       // model runs through OpenRouter instead of its home provider.
       const route = providerId === "openrouter" || providerId === "gpt-oss"
         ? " · via OpenRouter" : "";
-      option.textContent = provider.private && provider.disabled
+      const miniLocked = isApexMini(providerId) && earlyAccessLocked();
+      option.textContent = miniLocked
+        ? `🔒 ${model} · early access`
+        : isApexMini(providerId)
+        ? `${model} · early access unlocked`
+        : provider.private && provider.disabled
         ? `${model} · Disabled by owner`
         : provider.private && provider.locked
           ? `${model} · Private · Locked`
@@ -522,11 +563,15 @@ function rebuildModelSelect() {
               : !provider.available && !provider.local
                 ? `${model}${route} · key needed${surchargeBadge(provider, model)}`
                 : `${model}${route}${surchargeBadge(provider, model)}`;
-      option.disabled = !provider.available;
+      // Locked Apex Mini stays selectable so choosing it opens the
+      // unlock modal; the server still blocks chat until unlocked.
+      option.disabled = !provider.available && !miniLocked;
+      if (miniLocked) option.dataset.earlyAccessLocked = "true";
       if (provider.description) option.title = `${provider.company || provider.label} — ${provider.description}`;
       categoryGroup(modelCategory(providerId, provider, model)).append(option);
-      // Apex is private and never the default selection.
-      if (provider.available && !provider.private && !firstAvailable) firstAvailable = option.value;
+      // Apex is private and never the default selection; Apex Mini
+      // is early access and never auto-selected either.
+      if (provider.available && !provider.private && !isApexMini(providerId) && !firstAvailable) firstAvailable = option.value;
     }
   }
   for (const label of MODEL_CATEGORY_ORDER) {
@@ -688,12 +733,10 @@ async function sendPrompt(value) {
       addMessage("assistant", result.error || "Something went wrong.", { error: true });
       if (result.usage) renderUsage(result.usage);
       if (response.status === 403 && result.earlyAccess) {
-        const key = window.prompt("Apex Mini 5.5 is early access. Enter your early-access key to unlock the model picker:");
-        if (key) {
-          const unlock = await fetch("/api/early-access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key }) });
-          const unlockResult = await unlock.json();
-          addMessage("assistant", unlock.ok ? `Early access unlocked for ${unlockResult.earlyAccess.holder}. Send your message again.` : (unlockResult.error || "That key did not work."), { error: !unlock.ok });
-        }
+        if (config) config.earlyAccess = result.earlyAccess;
+        rebuildModelSelect();
+        updateProvider();
+        openEarlyAccessDialog(result.error || "Apex Mini 5.5 is early access. Enter your early-access key to unlock it.");
       }
       if (response.status === 503 && selection.providerId !== "ferrum-apex") helpDialog.showModal();
       return;
@@ -803,6 +846,9 @@ promptInput.addEventListener("keydown", (event) => {
 modelSelect.addEventListener("change", () => {
   modelSelect.dataset.userSelected = "true";
   updateProvider();
+  if (isApexMini(selectedModel().providerId) && earlyAccessLocked()) {
+    openEarlyAccessDialog();
+  }
 });
 document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => sendPrompt(button.dataset.prompt));
@@ -863,6 +909,56 @@ document.querySelector("#fix-game").addEventListener("click", () => {
   resizePrompt();
   chatForm.requestSubmit();
 });
+earlyAccessForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const key = earlyAccessKeyInput.value.trim();
+  if (!key) {
+    earlyAccessStatus.textContent = "Enter your early-access key first.";
+    earlyAccessStatus.classList.add("error");
+    earlyAccessKeyInput.focus();
+    return;
+  }
+  const submit = earlyAccessForm.querySelector("button[type=submit]");
+  submit.disabled = true;
+  earlyAccessStatus.classList.remove("error");
+  earlyAccessStatus.textContent = "Checking your key…";
+  try {
+    const unlock = await fetch("/api/early-access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key }),
+    });
+    const unlockResult = await unlock.json().catch(() => ({}));
+    if (!unlock.ok) {
+      if (config && unlockResult.earlyAccess) config.earlyAccess = unlockResult.earlyAccess;
+      earlyAccessStatus.textContent = unlockResult.error || "That key did not work.";
+      earlyAccessStatus.classList.add("error");
+      earlyAccessKeyInput.select();
+      return;
+    }
+    if (config) {
+      config.earlyAccess = unlockResult.earlyAccess;
+      if (unlockResult.providers) config.providers = unlockResult.providers;
+    }
+    earlyAccessKeyInput.value = "";
+    earlyAccessDialog.close();
+    rebuildModelSelect();
+    renderManager();
+    updateProvider();
+    showConversation();
+    addMessage("assistant", `Early access unlocked for ${unlockResult.earlyAccess.holder}. Apex Mini 5.5 is ready — send your message again.`);
+    scrollToBottom();
+    promptInput.focus();
+  } catch {
+    earlyAccessStatus.textContent = "Could not reach the local server. Check that Spark Terminal is running, then try again.";
+    earlyAccessStatus.classList.add("error");
+  } finally {
+    submit.disabled = false;
+  }
+});
+document.querySelector("#close-early-access")?.addEventListener("click", () => earlyAccessDialog.close());
+document.querySelector("#cancel-early-access")?.addEventListener("click", () => earlyAccessDialog.close());
+
 document.querySelector("#close-help").addEventListener("click", () => helpDialog.close());
 document.querySelector("#done-help").addEventListener("click", () => helpDialog.close());
 helpDialog.addEventListener("close", () => {
