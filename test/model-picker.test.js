@@ -943,8 +943,9 @@ test("static/Android fallback picker lists every provider and model, not only Op
   for (const copy of ["docs", "website"]) {
     assert.equal(fs.readFileSync(path.join(root, copy, "app.js"), "utf8"), appJs,
       `${copy}/app.js in sync with public/app.js`);
-    assert.equal(fs.readFileSync(path.join(root, copy, "index.html"), "utf8"), indexHtml,
-      `${copy}/index.html in sync with public/index.html`);
+    // docs/website index.html is the landing page, not the app.
+    assert.match(fs.readFileSync(path.join(root, copy, "index.html"), "utf8"),
+      /Download Spark Terminal/, `${copy}/index.html is the landing page`);
   }
 });
 
@@ -966,17 +967,18 @@ test("picker groups models by family; local models stay in local categories", ()
     "OpenRouter-routed copies keep their route label inside a family");
 });
 
-test("Apex Mini 5.5 open source listed, free token-limited, talk warning", async () => {
+test("Apex Mini 5.5 server-side listed, $20/mo policy, talk warning", async () => {
   assert.deepEqual(DEFAULT_MODELS["ferrum-apex-mini"], ["ferrum-apex-mini-5.5"]);
-  assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /open-source.*MIT.*kaggle\.com/i);
-  assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /token usage limit/);
+  assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /server.*speaks by itself/i);
+  assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /no Ollama/);
+  assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /\$20\/month subscription, token usage counted and billed at the end of the year/);
   assert.match(PROVIDER_INFO["ferrum-apex-mini"].description, /might not talk well/);
   const total = Object.values(DEFAULT_MODELS).flat().length;
   assert.equal(total, 65, "64-model picker + Apex Mini 5.5");
   await withServer({ env: {} }, async (baseUrl) => {
     const config = await (await fetch(`${baseUrl}/api/config`)).json();
-    assert.equal(config.providers["ferrum-apex-mini"].local, true);
-    assert.equal(config.providers["ferrum-apex-mini"].keyRequired, false);
+    assert.notEqual(config.providers["ferrum-apex-mini"].local, true);
+    assert.equal(config.providers["ferrum-apex-mini"].keyRequired, true, "early-access key is the credential");
   });
 });
 
@@ -1020,7 +1022,14 @@ test("early-access unlock is a modal with lock badge and feedback link, no windo
   assert.match(appJs, /"ferrum-apex", "ferrum-apex-mini"/, "Apex Mini row is in the picker order");
   for (const copy of ["docs", "website"]) {
     assert.equal(fs.readFileSync(path.join(root, copy, "app.js"), "utf8"), appJs, `${copy}/app.js in sync`);
-    assert.equal(fs.readFileSync(path.join(root, copy, "index.html"), "utf8"), indexHtml, `${copy}/index.html in sync`);
-    assert.equal(fs.readFileSync(path.join(root, copy, "styles.css"), "utf8"), styles, `${copy}/styles.css in sync`);
+    // docs/website index.html is the LANDING page (Jakob: the link must
+    // show the website, not the Terminal app) with download, Q&A,
+    // maintenance, key request and the $20/mo subscription policy.
+    const landing = fs.readFileSync(path.join(root, copy, "index.html"), "utf8");
+    assert.match(landing, /Request an early-access key/, `${copy} landing has key request`);
+    assert.match(landing, /\$20\/month/, `${copy} landing states subscription policy`);
+    assert.match(landing, /billed at the end of the year/, `${copy} landing states year-end token bill`);
+    assert.match(landing, /no Ollama/, `${copy} landing says server-side, no Ollama`);
+    assert.doesNotMatch(landing, /early-access-dialog/, `${copy} landing is not the Terminal app`);
   }
 });

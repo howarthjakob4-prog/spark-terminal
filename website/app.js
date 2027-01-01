@@ -385,8 +385,8 @@ const FALLBACK_CONFIG = {
     }),
     "ferrum-apex-mini": fallbackProvider({
       label: "Ferrum Apex Mini 5.5 · Open Source", group: "Ferrum", company: "Ferrum", color: "#d4a017",
-      description: "Apex Mini 5.5 — Ferrum's open-source model (MIT), grab it on kaggle.com and run it locally. Free testing with a token usage limit. Warning: it might not talk well yet, the talk side is not finished.",
-      models: ["ferrum-apex-mini-5.5"], local: true, available: true,
+      description: "Apex Mini 5.5 — Ferrum's model, runs on Ferrum's server and speaks by itself. Nothing to install, no Ollama. Early access for select users: $20/month subscription, token usage counted and billed at the end of the year. Warning: it might not talk well yet.",
+      models: ["ferrum-apex-mini-5.5"], private: true, available: true,
     }),
     openai: fallbackProvider({
       label: "OpenAI", group: "OpenAI GPT", company: "OpenAI", color: "#10a37f",

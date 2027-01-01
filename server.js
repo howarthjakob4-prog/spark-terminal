@@ -22,10 +22,12 @@ const PROVIDERS = {
   "ferrum-apex-mini": {
     label: "Ferrum Apex Mini 5.5 · Open Source",
     group: "Ferrum",
-    // Jakob's open model: MIT, grab it on kaggle.com, run locally
-    // (Ollama route). Free testing, token usage limit applies.
+    // Jakob's model, server-side: runs on Ferrum's server and speaks
+    // by itself (no Muse in the middle). Users install nothing — no
+    // Ollama, no download. Early-access key for select users; $20/mo
+    // subscription, token usage counted and billed end of year.
     // Warning: talk side is rough, not finished yet.
-    local: true,
+    private: true,
   },
   openai: {
     label: "OpenAI",
@@ -134,7 +136,7 @@ const PROVIDER_INFO = {
   "ferrum-apex": { company: "Ferrum", color: "#d4a017", badge: "Ferrum",
     description: "Ferrum's own contained model — private and locked until r12 scoring + Jakob's verdict. Weights never ship; no user key." },
   "ferrum-apex-mini": { company: "Ferrum", color: "#d4a017", badge: "Ferrum",
-    description: "Apex Mini 5.5 — Ferrum's open-source model (MIT), grab it on kaggle.com and run it locally. Free testing with a token usage limit. Warning: it might not talk well yet, the talk side is not finished." },
+    description: "Apex Mini 5.5 — Ferrum\'s model, runs on Ferrum\'s server and speaks by itself. Nothing to install, no Ollama. Early access for select users: $20/month subscription, token usage counted and billed at the end of the year. Warning: it might not talk well yet." },
   openai: { company: "OpenAI", color: "#10a37f", badge: "OpenAI",
     description: "OpenAI's GPT family — frontier reasoning, coding and agents (Astra/Sol/Terra/Luna). Normal credit counting; your own paid OpenAI key needed — listing is not access." },
   anthropic: { company: "Anthropic", color: "#d97757", badge: "Anthropic",
@@ -521,7 +523,7 @@ function readJson(request) {
 }
 
 function extractText(provider, data) {
-  if (provider === "ollama" || provider === "ferrum-apex-mini") {
+  if (provider === "ollama") {
     return typeof data.message?.content === "string" ? data.message.content : "";
   }
   if (provider !== "anthropic") {
@@ -558,7 +560,15 @@ async function callProvider(provider, model, messages, apiKey, maxOutputTokens, 
     const baseUrl = (env.MUSE_INFERENCE_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
     endpoint = gatewayUrl(baseUrl, "chat/completions");
     payload = { model, messages, temperature: 0.7, max_tokens: maxOutputTokens };
-  } else if (provider === "ollama" || provider === "ferrum-apex-mini") {
+  } else if (provider === APEX_MINI_PROVIDER) {
+    // Ferrum server-side: model speaks by itself on Ferrum's server.
+    // The user's early-access key is the credential; token usage is
+    // counted server-side for the $20/mo subscription / year-end bill.
+    const baseUrl = (env.FERRUM_APEX_MINI_URL || "http://127.0.0.1:8791").replace(/\/+$/, "");
+    endpoint = `${baseUrl}/v1/chat/completions`;
+    if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+    payload = { model, messages, temperature: 0.7, max_tokens: maxOutputTokens };
+  } else if (provider === "ollama") {
     const baseUrl = (env.OLLAMA_BASE_URL || "http://127.0.0.1:11434").replace(/\/+$/, "");
     endpoint = `${baseUrl}/api/chat`;
     payload = { model, messages, stream: false, options: { num_predict: maxOutputTokens } };
@@ -584,13 +594,21 @@ async function callProvider(provider, model, messages, apiKey, maxOutputTokens, 
       : { model, messages, temperature: 0.7, max_tokens: maxOutputTokens };
   }
 
-  const upstream = await fetchImpl(endpoint, {
+  let upstream;
+  try {
+    upstream = await fetchImpl(endpoint, {
     method: "POST",
     headers,
     body: JSON.stringify(payload),
     ...(provider === GATEWAY_PROVIDER ? { redirect: "error" } : {}),
-    signal: AbortSignal.timeout(60_000),
-  });
+      signal: AbortSignal.timeout(provider === APEX_MINI_PROVIDER ? 180_000 : 60_000),
+    });
+  } catch (error) {
+    if (provider === APEX_MINI_PROVIDER && error.name !== "TimeoutError") {
+      throw Object.assign(new Error("Apex Mini 5.5 server is not reachable right now. It runs on Ferrum's server — nothing to install on your side. Try again shortly."), { status: 503 });
+    }
+    throw error;
+  }
   const data = provider === GATEWAY_PROVIDER
     ? (await readCappedJson(upstream, MAX_GATEWAY_RESPONSE_BYTES)) || {}
     : await upstream.json().catch(() => ({}));
@@ -607,7 +625,7 @@ async function callProvider(provider, model, messages, apiKey, maxOutputTokens, 
   // provider reports none, count a labeled estimate instead of
   // failing or metering zero. This is budget metering only — not
   // billing, and no Embers conversion is invented.
-  const reportedUsage = provider === "ollama" || provider === "ferrum-apex-mini"
+  const reportedUsage = provider === "ollama"
     ? Number(data.prompt_eval_count) + Number(data.eval_count)
     : provider === "anthropic"
       ? Number(data.usage?.input_tokens) + Number(data.usage?.output_tokens)
@@ -748,7 +766,7 @@ function createSparkServer({
         dailyLimit,
         usage: { day: usageDay, requests: requestCount, tokens: tokensUsed, estimatedTokens: estimatedTokensUsed, surchargeCredits: surchargeCreditsUsed },
         apexDisabled: loaded.apexDisabled === true,
-        earlyAccess: { unlocked: loaded.earlyAccess?.unlocked === true, holder: typeof loaded.earlyAccess?.holder === "string" ? loaded.earlyAccess.holder.slice(0,80) : "" },
+        earlyAccess: { unlocked: loaded.earlyAccess?.unlocked === true, holder: typeof loaded.earlyAccess?.holder === "string" ? loaded.earlyAccess.holder.slice(0,80) : "", key: typeof loaded.earlyAccess?.key === "string" ? loaded.earlyAccess.key : "" },
       };
       if (!storedConfig.gateway.baseUrl) storedConfig.models[GATEWAY_PROVIDER] = [];
     }
@@ -881,7 +899,7 @@ function createSparkServer({
         const body = await readJson(request);
         const holder = earlyAccessHolder(body.key);
         if (!holder) { sendJson(response, 403, { error: "That early-access key is not valid.", earlyAccess: earlyAccessStatus() }); return; }
-        storedConfig.earlyAccess = { unlocked: true, holder };
+        storedConfig.earlyAccess = { unlocked: true, holder, key: String(body.key).trim() };
         saveConfig();
         logFeedback({ type: "early_access_unlock", provider: APEX_MINI_PROVIDER, holder });
         sendJson(response, 200, { earlyAccess: earlyAccessStatus(), providers: getProviderStatus() });
@@ -1197,7 +1215,13 @@ function createSparkServer({
           });
           return;
         }
-        const apiKey = PROVIDERS[provider].local || PROVIDERS[provider].private ? "" : providerKey(provider);
+        if (provider === APEX_MINI_PROVIDER && !storedConfig.earlyAccess?.key) {
+          sendJson(response, 403, { error: "Re-enter your early-access key once in Settings so Terminal can reach the Apex Mini server. Nothing to install — the model runs on Ferrum's server.", usage: getUsage(), earlyAccess: earlyAccessStatus() });
+          return;
+        }
+        const apiKey = provider === APEX_MINI_PROVIDER
+          ? storedConfig.earlyAccess.key
+          : PROVIDERS[provider].local || PROVIDERS[provider].private ? "" : providerKey(provider);
         if (provider === GATEWAY_PROVIDER && (!storedConfig.gateway.baseUrl || !apiKey)) {
           sendJson(response, 503, { error: "Add your Custom Gateway base URL and key in Settings first." });
           return;

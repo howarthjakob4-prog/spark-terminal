@@ -43,7 +43,7 @@ body{overflow-x:hidden}body::before{content:"";position:fixed;inset:0;background
 <div class="term">$ <span id="typed"></span><span class="cursor"></span></div><p class="muted">Free to download. Hosted models need your own provider key. Local models need no key.</p></section>
 <section class="reveal" id="features"><h2>What's inside</h2><div class="grid">
 <div class="card reveal"><h3>🧩 65-model picker</h3><p>Models grouped by family. Listing a model is not access — your own key and account decide what runs.</p></div>
-<div class="card reveal"><h3>🔒 Apex Mini 5.5 early access</h3><p>Ferrum's open-source model (MIT, on kaggle.com). Free token-limited testing for early-access key holders. Fair warning: it might not talk well yet.</p></div>
+<div class="card reveal"><h3>🔒 Apex Mini 5.5 early access</h3><p>Ferrum's model runs on Ferrum's server and speaks by itself — nothing to install, no Ollama. Early access for select users: $20/month subscription, token usage counted and billed at the end of the year. Fair warning: it might not talk well yet.</p></div>
 <div class="card reveal"><h3>🔑 Your keys stay yours</h3><p>API keys saved on your device only, never returned to the browser, never shared.</p></div>
 <div class="card reveal"><h3>🎮 Game Studio</h3><p>Generate or fix a small HTML game and preview it in a sandbox that cannot touch your keys.</p></div>
 <div class="card reveal"><h3>🛡 Apex 6.1 stays contained</h3><p>Locked, contained, server-side only. Testing by welcome ticket and Jakob's review — no weights handed out.</p></div>
@@ -60,18 +60,20 @@ body{overflow-x:hidden}body::before{content:"";position:fixed;inset:0;background
 <ol>
 <li><strong>Request:</strong> open a key-request issue on GitHub (button below) and tell us who you are, what you want to test — coding, tool use, staying in its lane, talking — and how to reach you.</li>
 <li><strong>Review:</strong> Jakob reviews every request himself. Not everyone is approved, and approval can take a while.</li>
-<li><strong>Unlock:</strong> if approved, you get your own key privately. Pick Apex Mini 5.5 in the Terminal, send a message, paste the key when asked. Unlock stays on your device.</li>
+<li><strong>Unlock:</strong> if approved, you get your own key privately. Pick Apex Mini 5.5 in the Terminal, send a message, paste the key when asked. The model runs on Ferrum's server — nothing to install, no Ollama, no model download.</li>
 </ol>
-<p>Fair warning: there are a few bugs still being worked on, and Apex Mini might not talk well yet. Free testing has a token usage limit. Feedback is exactly what we need — bugs, coding, tool use, talking.</p>
+<p><strong>Subscription policy:</strong> Apex Mini 5.5 is subscription-based — $20/month. Any token usage with your key is counted and billed at the end of the year. Fair warning: there are a few bugs still being worked on, and Apex Mini might not talk well yet. Feedback is exactly what we need — bugs, coding, tool use, talking.</p>
 <p class="muted">Please don't share your key, and never post a key in a public issue. Keys are per-person so we can learn from real feedback.</p>
 <a class="btn" href="https://github.com/howarthjakob4-prog/spark-terminal/issues/new?title=Early-access%20key%20request&amp;body=Who%20I%20am%3A%0A%0AWhat%20I%20want%20to%20test%20(coding%20%2F%20tool%20use%20%2F%20talking%20%2F%20other)%3A%0A%0AHow%20to%20reach%20me%3A%0A">Request a key on GitHub</a>
 </div></section>
 <section class="reveal" id="qa"><h2>Q&amp;A</h2>
 <details><summary>What is Spark Terminal?</summary><p>Ferrum's local AI workbench: agent manager, editor, 65-model picker, Game Studio, daily token budget. Runs on your computer.</p></details>
-<details><summary>Is it free?</summary><p>Download is free. Hosted models use your own provider key and that provider bills you. Local models run on your hardware, no key, no provider bill.</p></details>
+<details><summary>Is it free?</summary><p>Download is free. Hosted models use your own provider key and that provider bills you. Apex Mini 5.5 is the exception: subscription-based at $20/month, token usage with your key counted and billed at the end of the year.</p></details>
 <details><summary>Do I need an API key?</summary><p>Only for hosted models. Local models need no key; listing one does not download it — pull it first.</p></details>
-<details><summary>What changed in today's update?</summary><p>Picker grew to 65 models, Apex Mini 5.5 added with early-access unlock and free token-limited testing, proper unlock modal, cleaner sidebar and names. Didn't change: keys sealed, other providers still in picker, Apex 6.1 locked.</p></details>
-<details><summary>How do I unlock Apex Mini 5.5?</summary><p>Early access for select users: <a href="#request-key">request a key</a>, Jakob reviews, then pick Apex Mini 5.5, send a message, paste your key when asked. Unlock stays on your device. Don't share your key.</p></details>
+<details><summary>What changed in today's update?</summary><p>Picker grew to 65 models, Apex Mini 5.5 added server-side with early-access keys for select users ($20/month subscription, token usage billed end of year), proper unlock modal, cleaner sidebar and names. Didn't change: keys sealed, other providers still in picker, Apex 6.1 locked.</p></details>
+<details><summary>How do I unlock Apex Mini 5.5?</summary><p>Early access for select users: <a href="#request-key">request a key</a>, Jakob reviews, then pick Apex Mini 5.5, send a message, paste your key when asked. Don't share your key.</p></details>
+<details><summary>Do I need Ollama or a model download for Apex Mini?</summary><p>No. Apex Mini 5.5 runs on Ferrum's server and speaks by itself. Your key is all you need — no Ollama, no download, nothing to install.</p></details>
+<details><summary>What does Apex Mini cost?</summary><p>$20/month subscription. Token usage with your key is counted per key and billed at the end of the year.</p></details>
 <details><summary>Can I test Apex 6.1?</summary><p>By welcome ticket, Jakob reviews, contained server-side if approved. Optional, no weights handed out.</p></details>
 <details><summary>Why “key needed”?</summary><p>That provider key isn't in Settings yet. Listing does not grant access.</p></details>
 <details><summary>Are keys and chats private?</summary><p>Keys on your device, owner-only, never returned to browser. Chats stay in your tab, sent only to the provider you pick.</p></details>
